@@ -1145,7 +1145,8 @@ end
 ###############################################################################
 
 function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, var::ActionPolyRingElem)
-  check_parent(r1, r2) && check_parent(r1, var)
+  check_parent(r1, r2)
+  check_parent(r1, var)
   @req is_gen(var) "Not a jet variable"
   return resultant(r1, r2, __vtj(var))
 end
@@ -1372,7 +1373,12 @@ the corresponding jet variables from the vector `vars`; see
 [Specifying jet variables](@ref specifying_jet_variables). The evaluation will succeed if
 multiplication is defined between elements of the coefficient ring of `a` and elements of `vals`.
 """
-evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement} = parent(a)(evaluate(a, [var_index(x) for x in vars], vals))
+function evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement}
+  for x in vars
+    check_parent(a, x)
+  end
+  return evaluate(a, [var_index(x) for x in vars], vals)
+end
 
 ###############################################################################
 #
@@ -1888,7 +1894,7 @@ end
 #
 ###############################################################################
 
-__is_valid_partition(par::Vector{Vector{Int}}, m::Int) = all(!is_zero, par) && sum(par) == fill(1, m) && all(par_elt -> all(j -> par_elt[j] == 0 || par_elt[j] == 1, 1:m), par)
+__is_valid_partition(par::Vector{Vector{Int}}, m::Int) = all(par_elt -> length(par_elt) == m, par) && all(!is_zero, par) && sum(par) == fill(1, m) && all(par_elt -> all(j -> par_elt[j] == 0 || par_elt[j] == 1, 1:m), par)
 
 function __in_block_tie_breaking_matrix(partition::Vector{Vector{Int}})
   m = length(partition[1])
