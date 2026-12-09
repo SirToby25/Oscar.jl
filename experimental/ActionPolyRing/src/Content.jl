@@ -862,57 +862,7 @@ julia> apply_action(f, 2)
 function apply_action(dpre::DifferencePolyRingElem{T}, i::Int) where {T}
   dpr = parent(dpre)
   @req i in 1:n_action_maps(dpr) "index out of range"
-
-  is_zero(dpre) && return zero(dpr)
-
-  dpre_vars_idxs = map(__vtj, vars(dpre))
-  add_new_vars_idx = Tuple{Int, Vector{Int}}[]
-  for (var_idx, jet_vec) in dpre_vars_idxs
-    new_jet = copy(jet_vec)
-    new_jet[i] += 1
-    new_idx = (var_idx, new_jet)
-
-    if !haskey(__jtu_idx(dpr), new_idx)
-      push!(add_new_vars_idx, new_idx)
-    end
-  end
-
-  if !is_empty(add_new_vars_idx)
-    __add_new_jetvar!(dpr, add_new_vars_idx)
-  end
-
-  jtu = __jtu_idx(dpr)
-  old_to_new_pos = Dict{Int, Int}()
-  for idx_loop in 1:length(dpre_vars_idxs)
-    (var_idx, jet_vec) = dpre_vars_idxs[idx_loop]
-
-    new_jet = copy(jet_vec)
-    new_jet[i] += 1
-
-    old_to_new_pos[jtu[(var_idx, jet_vec)]] = jtu[(var_idx, new_jet)]
-  end
-
-  upr = base_ring(dpr)
-  upre = data(dpre)
-  C = MPolyBuildCtx(upr)
-
-  shift_map = action_map(dpr, i)
-
-  for term in terms(upre)
-    coeff_t = shift_map(coeff(term, 1))
-
-    ev = append!(exponent_vector(term, 1), fill(0, ngens(upr) - length(exponent_vector(term, 1))))
-    new_exp_vec = fill(0, length(ev))
-
-    for var_pos in findall(!is_zero, ev)
-      shifted_var_pos = old_to_new_pos[var_pos]
-
-      new_exp_vec[shifted_var_pos] = ev[var_pos]
-    end
-
-    push_term!(C, coeff_t, new_exp_vec)
-  end
-  return dpr(finish(C))
+  return apply_action(dpre, [k == i ? 1 : 0 for k in 1:n_action_maps(dpr)])
 end
 
 @doc raw"""
@@ -944,32 +894,7 @@ function apply_action(dpre::DifferentialPolyRingElem{T}, i::Int) where {T}
 
   is_zero(dpre) && return zero(dpr)
 
-  dpre_vars_idxs = map(__vtj, vars(dpre))
-  add_new_vars_idx = Tuple{Int, Vector{Int}}[]
-  for (var_idx, jet_vec) in dpre_vars_idxs
-    new_jet = copy(jet_vec)
-    new_jet[i] += 1
-    new_idx = (var_idx, new_jet)
-
-    if !haskey(__jtu_idx(dpr), new_idx)
-      push!(add_new_vars_idx, new_idx)
-    end
-  end
-
-  if !is_empty(add_new_vars_idx)
-    __add_new_jetvar!(dpr, add_new_vars_idx)
-  end
-
-  jtu = __jtu_idx(dpr)
-  old_to_new_pos = Dict{Int, Int}()
-  for idx_loop in 1:length(dpre_vars_idxs)
-    (var_idx, jet_vec) = dpre_vars_idxs[idx_loop]
-
-    new_jet = copy(jet_vec)
-    new_jet[i] += 1
-
-    old_to_new_pos[jtu[(var_idx, jet_vec)]] = jtu[(var_idx, new_jet)]
-  end
+  old_to_new_pos = __add_shifted_jetvars!(dpre, [k == i ? 1 : 0 for k in 1:n_action_maps(dpr)])
 
   upr = base_ring(dpr)
   upre = data(dpre)
@@ -1013,26 +938,7 @@ function apply_action(dpre::DifferencePolyRingElem{T}, d::Vector{Int}) where {T}
 
   is_zero(d) && return deepcopy(dpre)
 
-  dpre_vars_idxs = map(__vtj, vars(dpre))
-  add_new_vars_idx = Tuple{Int, Vector{Int}}[]
-  for (var_idx, jet_vec) in dpre_vars_idxs
-    new_idx = (var_idx, jet_vec + d)
-    if !haskey(__jtu_idx(dpr), new_idx)
-      push!(add_new_vars_idx, new_idx)
-    end
-  end
-
-  if !is_empty(add_new_vars_idx)
-    __add_new_jetvar!(dpr, add_new_vars_idx)
-  end
-
-  jtu = __jtu_idx(dpr)
-  old_to_new_pos = Dict{Int, Int}() #Dictionary that links the positions of old with new variables
-  for i in 1:length(dpre_vars_idxs)
-    (var_idx, jet_vec) = dpre_vars_idxs[i]
-    new_idx = jtu[(var_idx, jet_vec + d)]
-    old_to_new_pos[jtu[(var_idx, jet_vec)]] = new_idx
-  end
+  old_to_new_pos = __add_shifted_jetvars!(dpre, d)
 
   upr = base_ring(dpr)
   upre = data(dpre)
@@ -1670,6 +1576,20 @@ function __add_new_jetvar!(apr::ActionPolyRing, jet_idxs::Vector{Tuple{Int, Vect
 end
 
 __add_new_jetvar!(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = __add_new_jetvar!(apr, [(i, jet)])
+
+# Track the jet variables whose jets arise from those of the jet variables of `apre` by adding `d`. Return a dictionary
+# mapping the position in `base_ring(parent(apre))` of each jet variable of `apre` to the position of its shifted jet variable.
+function __add_shifted_jetvars!(apre::ActionPolyRingElem, d::Vector{Int})
+  apr = parent(apre)
+  upoly_idxs = __sorted_var_upoly_idxs(apre)
+  shifted_jet_idxs = [(i, jet + d) for (i, jet) in __utj(apr)[upoly_idxs]]
+  jtu = __jtu_idx(apr)
+  new_jet_idxs = filter(jet_idx -> !haskey(jtu, jet_idx), shifted_jet_idxs)
+  if !is_empty(new_jet_idxs)
+    __add_new_jetvar!(apr, new_jet_idxs)
+  end
+  return Dict{Int, Int}(k => jtu[jet_idx] for (k, jet_idx) in zip(upoly_idxs, shifted_jet_idxs))
+end
 
 ###############################################################################
 #
