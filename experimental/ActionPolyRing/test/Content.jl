@@ -250,13 +250,14 @@
           u3_111 = dpr[3, [1,1,1]]
           @test ngens(dpr) == 7
           @test nvars(dpr) == 7
+          # gens(dpr) recomputes the outdated permutation
+          @test !__are_perms_up_to_date(dpr)
 
           @test u1_010 > u1_100 > u1 > u2_100 > u2 > u3_111 > u3 #position over term and invlex
           @test gens(dpr) == [u1_010, u1_100, u1, u2_100, u2, u3_111, u3]
           @test all(is_gen, gens(dpr))
 
           #Permutations
-          @test !__are_perms_up_to_date(dpr)
           @test __perm_for_sort(dpr) == [5,4,1,6,2,7,3]
           @test __are_perms_up_to_date(dpr)
 
@@ -517,12 +518,13 @@
 
           # u1_010 > u1_100 > u1 > u2_100 > u2 > u3_111 > u3 #previously
           @test u3_111 > u2_100 > u2 > u3 > u1_100 > u1_010 > u1
+          # var_index and gens recompute the outdated permutation
+          @test !__are_perms_up_to_date(dpr)
           @test [var_index(u1_010), var_index(u1), var_index(u3_111)] == [6,7,1]
           @test gens(dpr) == [u3_111, u2_100, u2, u3, u1_100, u1_010, u1]
           @test all(is_gen, gens(dpr))
 
           #Permutations
-          @test !__are_perms_up_to_date(dpr)
           @test __perm_for_sort(dpr) == [7,6,2,3,4,5,1]
           @test __are_perms_up_to_date(dpr)
 
@@ -537,6 +539,12 @@
           Rtmp1 = parent(to_univariate(dpr(1)))
           @test gen(Rtmp0) == gen(Rtmp1)
           @test gen(Rtmp0) == to_univariate(gen(dpr, 1))
+
+          # The cached permutation agrees with isless, also for Riquier matrices too large for Int arithmetic
+          @test issorted(gens(dpr); rev = true)
+          set_ranking!(dpr; partition = [[0, 1, 1], [1, 0, 0]], index_ordering_matrix = ZZ[ZZ(2)^62 1 1; 0 1 0; 0 0 1])
+          @test issorted(gens(dpr); rev = true)
+          set_ranking!(dpr; partition = [[0, 1, 1], [1, 0, 0]], index_ordering_name = :degrevlex)
 
           @testset "Check internals after changing ranking" begin
             upr = base_ring(dpr)
