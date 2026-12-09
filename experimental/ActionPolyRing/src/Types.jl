@@ -72,10 +72,10 @@ abstract type ActionPolyRingElem{T} <: RingElem end
 #   __set_are_perms_up_to_date!(R::MyActionPolyRing, update::Bool)
 #   __increment_ranking_epoch!(R::MyActionPolyRing)
 #   __set_perm_for_sort!(R::MyActionPolyRing)
+#   __set_ranking!(R::MyActionPolyRing, ran::ActionPolyRingRanking)
 #   (R::MyActionPolyRing{T})(x::MyActionPolyRingElem{T}) -> x, after checking the parent of x
 #   __show_name(R::MyActionPolyRing) -> String
 #   __action_maps_show_name(R::MyActionPolyRing) -> String
-#   set_ranking! assigns the field `ranking` of R directly.
 #
 # Element methods:
 #   MyActionPolyRingElem{T}(R::MyActionPolyRing{T}) -> zero element of R
@@ -87,6 +87,7 @@ abstract type ActionPolyRingElem{T} <: RingElem end
 #   __perm_for_sort_poly(x::MyActionPolyRingElem) -> Vector{Int}
 #   __set_is_perm_up_to_date!(x::MyActionPolyRingElem, update::Bool)
 #   __set_perm_for_sort_poly!(x::MyActionPolyRingElem)
+#   __set_data!(x::MyActionPolyRingElem{T}, p::AbstractAlgebra.UniversalPolyRingElem{T})
 #   apply_action(x::MyActionPolyRingElem, i::Int) -> MyActionPolyRingElem
 #   apply_action(x::MyActionPolyRingElem, d::Vector{Int}) -> MyActionPolyRingElem
 #   Base.hash(x::MyActionPolyRingElem, h::UInt) -> UInt
