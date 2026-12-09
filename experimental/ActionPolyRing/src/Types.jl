@@ -121,7 +121,7 @@ end
 mutable struct DifferencePolyRing{T} <: ActionPolyRing{T}
   upoly_ring::AbstractAlgebra.UniversalPolyRing{T}
   action_indeterminates::Vector{Symbol}
-  action_maps::Any #Always of type Vector{Union{TrivialActionShift{parent_type(T)}, NontrivialActionShift{parent_type(T)}}}
+  action_maps::Vector{<:ActionShift} # always a Vector{Union{TrivialActionShift{D}, NontrivialActionShift{D}}} with D = parent_type(T)
   are_perms_up_to_date::Bool
   ranking_epoch::Int # incremented by set_ranking!, so that term orders of elements computed for an older ranking are recomputed
   jet_to_upoly_idx::Dict{Tuple{Int, Vector{Int}}, Int} # (i, jet) -> position of the jet variable in upoly_ring
@@ -163,7 +163,7 @@ end
 mutable struct DifferentialPolyRing{T} <: ActionPolyRing{T}
   upoly_ring::AbstractAlgebra.UniversalPolyRing{T}
   action_indeterminates::Vector{Symbol}
-  action_maps::Any #Always of type Vector{Union{TrivialActionDerivation{parent_type(T)}, NontrivialActionDerivation{parent_type(T)}}}
+  action_maps::Vector{<:ActionDerivation} # always a Vector{Union{TrivialActionDerivation{D}, NontrivialActionDerivation{D}}} with D = parent_type(T)
   are_perms_up_to_date::Bool
   ranking_epoch::Int # incremented by set_ranking!, so that term orders of elements computed for an older ranking are recomputed
   jet_to_upoly_idx::Dict{Tuple{Int, Vector{Int}}, Int} # (i, jet) -> position of the jet variable in upoly_ring
