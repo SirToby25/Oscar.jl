@@ -1541,7 +1541,7 @@ canonical_unit(apre::ActionPolyRingElem) = canonical_unit(data(apre))
 # Element getters
 data(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem}) = dpre.p
 
-__is_perm_up_to_date(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem}) = dpre.is_perm_up_to_date
+__is_perm_up_to_date(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem}) = dpre.perm_epoch == __ranking_epoch(parent(dpre))
 
 # Ring getters
 base_ring(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.upoly_ring
@@ -1549,6 +1549,7 @@ __jtu_idx(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.jet_to_upo
 # The jet vectors stored here are shared with the keys of `__jtu_idx(dpr)` and must not be mutated; copy them before modifying.
 __utj(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.upoly_idx_to_jet
 __are_perms_up_to_date(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.are_perms_up_to_date
+__ranking_epoch(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.ranking_epoch
 
 # =========================================
 # Permutation getters
@@ -1562,9 +1563,8 @@ function __perm_for_sort(dpr::Union{DifferencePolyRing, DifferentialPolyRing})
 end
 
 function __perm_for_sort_poly(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem})
-  dpr = parent(dpre)
-  if !__are_perms_up_to_date(dpr) || !__is_perm_up_to_date(dpre)
-    __set_perm_for_sort!(dpr)
+  # Adding jet variables does not change the term order of existing elements, only changing the ranking does
+  if !__is_perm_up_to_date(dpre)
     __set_perm_for_sort_poly!(dpre)
   end
   return dpre.permutation
@@ -1579,8 +1579,13 @@ function __set_are_perms_up_to_date!(dpr::Union{DifferencePolyRing, Differential
   return dpr
 end
 
+function __increment_ranking_epoch!(dpr::Union{DifferencePolyRing, DifferentialPolyRing})
+  dpr.ranking_epoch += 1
+  return dpr
+end
+
 function __set_is_perm_up_to_date!(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem}, update::Bool)
-  dpre.is_perm_up_to_date = update
+  dpre.perm_epoch = update ? __ranking_epoch(parent(dpre)) : 0
   return dpre
 end
 
@@ -1596,7 +1601,6 @@ function __set_perm_for_sort!(dpr::Union{DifferencePolyRing, DifferentialPolyRin
   return dpr
 end
 
-# Assumes are_perms_up_to_date == true
 function __set_perm_for_sort_poly!(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem})
   exps = collect(exponents(data(dpre)))
   n = length(exps)
@@ -1779,6 +1783,7 @@ function set_ranking!(dpr::PolyT;
   ) where {PolyT <: ActionPolyRing}
 
   __set_are_perms_up_to_date!(dpr, false)
+  __increment_ranking_epoch!(dpr)
   m, n = n_action_indeterminates(dpr), n_action_maps(dpr)
   dpr.ranking = ActionPolyRingRanking{PolyT}(dpr, __compute_ranking_params(m, n, partition_name, index_ordering_name, partition, index_ordering_matrix)...)
   return ranking(dpr)

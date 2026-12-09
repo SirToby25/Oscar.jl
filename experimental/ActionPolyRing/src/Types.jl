@@ -57,6 +57,7 @@ abstract type ActionPolyRingElem{T} <: RingElem end
  # Mandatory:
  #  Getters:
  #   __are_perms_up_to_date(R::MyActionPolyRing) -> Bool
+ #   __ranking_epoch(R::MyActionPolyRing) -> Int
  #   __is_perm_up_to_date(x::MyActionPolyRing) -> Bool
  #   __jtu_idx(R::MyActionPolyRing) -> Dict{Tuple{Int, Vector{Int}}, Int}
  #   __perm_for_sort(R::MyActionPolyRing) -> Vector{Int}
@@ -76,8 +77,12 @@ abstract type ActionPolyRingElem{T} <: RingElem end
  #     R.are_perms_up_to_date = update
  #   end
  #
+ #   function __increment_ranking_epoch!(R::MyActionPolyRing)
+ #     R.ranking_epoch += 1
+ #   end
+ #
  #   function __set_is_perm_up_to_date!(x::MyActionPolyRingElem, update::Bool)
- #     x.is_perm_up_to_date = update
+ #     x.perm_epoch = update ? __ranking_epoch(parent(x)) : 0
  #   end
  #
  #   function __set_perm_for_sort!(R::MyActionPolyRing)
@@ -112,6 +117,7 @@ mutable struct DifferencePolyRing{T} <: ActionPolyRing{T}
   action_indeterminates::Vector{Symbol}
   action_maps::Any #Always of type Vector{Union{TrivialActionShift{parent_type(T)}, NontrivialActionShift{parent_type(T)}}}
   are_perms_up_to_date::Bool
+  ranking_epoch::Int # incremented by set_ranking!, so that term orders of elements computed for an older ranking are recomputed
   jet_to_upoly_idx::Dict{Tuple{Int, Vector{Int}}, Int} # (i, jet) -> position of the jet variable in upoly_ring
   upoly_idx_to_jet::Vector{Tuple{Int, Vector{Int}}} # position in upoly_ring -> (i, jet)
   ranking::Any #Alyways of type ActionPolyRanking{T, DifferencePolyRing{T}}
@@ -132,7 +138,7 @@ mutable struct DifferencePolyRing{T} <: ActionPolyRing{T}
     jet_to_upoly_idx = Dict{Tuple{Int, Vector{Int}}, Int}()
     upoly_idx_to_jet = Tuple{Int, Vector{Int}}[]
 
-    return new{T}(upoly_ring, action_indeterminates, action_maps, false, jet_to_upoly_idx, upoly_idx_to_jet)
+    return new{T}(upoly_ring, action_indeterminates, action_maps, false, 1, jet_to_upoly_idx, upoly_idx_to_jet)
   end
 
 end
@@ -140,14 +146,14 @@ end
 mutable struct DifferencePolyRingElem{T} <: ActionPolyRingElem{T}
   p::AbstractAlgebra.UniversalPolyRingElem{T}
   parent::DifferencePolyRing{T}
-  is_perm_up_to_date::Bool
+  perm_epoch::Int # ranking epoch of the parent for which permutation was computed, 0 if it is outdated
   permutation::Vector{Int}
 
-  DifferencePolyRingElem{T}(dpr::DifferencePolyRing{T}) where {T} = new{T}(zero(dpr.upoly_ring), dpr, true, Int[])
+  DifferencePolyRingElem{T}(dpr::DifferencePolyRing{T}) where {T} = new{T}(zero(dpr.upoly_ring), dpr, dpr.ranking_epoch, Int[])
 
   function DifferencePolyRingElem{T}(dpr::DifferencePolyRing{T}, upre::AbstractAlgebra.UniversalPolyRingElem{T}) where {T}
     @req dpr.upoly_ring === parent(upre) "The parent does not match"
-    new{T}(upre, dpr, false, zeros(Int, length(upre)))
+    new{T}(upre, dpr, 0, zeros(Int, length(upre)))
   end
 
 end
@@ -158,6 +164,7 @@ mutable struct DifferentialPolyRing{T} <: ActionPolyRing{T}
   action_indeterminates::Vector{Symbol}
   action_maps::Any #Always of type Vector{Union{TrivialActionDerivation{parent_type(T)}, NontrivialActionDerivation{parent_type(T)}}}
   are_perms_up_to_date::Bool
+  ranking_epoch::Int # incremented by set_ranking!, so that term orders of elements computed for an older ranking are recomputed
   jet_to_upoly_idx::Dict{Tuple{Int, Vector{Int}}, Int} # (i, jet) -> position of the jet variable in upoly_ring
   upoly_idx_to_jet::Vector{Tuple{Int, Vector{Int}}} # position in upoly_ring -> (i, jet)
   ranking::Any #Always of type ActionPolyRanking{T, DifferentialPolyRing{T}}
@@ -178,7 +185,7 @@ mutable struct DifferentialPolyRing{T} <: ActionPolyRing{T}
     jet_to_upoly_idx = Dict{Tuple{Int, Vector{Int}}, Int}()
     upoly_idx_to_jet = Tuple{Int, Vector{Int}}[]
 
-    return new{T}(upoly_ring, action_indeterminates, action_maps, false, jet_to_upoly_idx, upoly_idx_to_jet)
+    return new{T}(upoly_ring, action_indeterminates, action_maps, false, 1, jet_to_upoly_idx, upoly_idx_to_jet)
   end
 
 end
@@ -186,14 +193,14 @@ end
 mutable struct DifferentialPolyRingElem{T} <: ActionPolyRingElem{T}
   p::AbstractAlgebra.UniversalPolyRingElem{T}
   parent::DifferentialPolyRing{T}
-  is_perm_up_to_date::Bool
+  perm_epoch::Int # ranking epoch of the parent for which permutation was computed, 0 if it is outdated
   permutation::Vector{Int}
 
-  DifferentialPolyRingElem{T}(dpr::DifferentialPolyRing{T}) where {T} = new{T}(zero(dpr.upoly_ring), dpr, true, Int[])
+  DifferentialPolyRingElem{T}(dpr::DifferentialPolyRing{T}) where {T} = new{T}(zero(dpr.upoly_ring), dpr, dpr.ranking_epoch, Int[])
 
   function DifferentialPolyRingElem{T}(dpr::DifferentialPolyRing{T}, upre::AbstractAlgebra.UniversalPolyRingElem{T}) where {T}
     @req dpr.upoly_ring === parent(upre) "The parent does not match"
-    new{T}(upre, dpr, false, zeros(Int, length(upre)))
+    new{T}(upre, dpr, 0, zeros(Int, length(upre)))
   end
 
 end
