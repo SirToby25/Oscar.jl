@@ -5,6 +5,7 @@
   __vtj = Oscar.__vtj
   __utj = Oscar.__utj
   __are_perms_up_to_date = Oscar.__are_perms_up_to_date
+  __ranking_epoch = Oscar.__ranking_epoch
   __perm_for_sort = Oscar.__perm_for_sort
   __perm_for_sort_poly = Oscar.__perm_for_sort_poly
   __is_valid_jet = Oscar.__is_valid_jet
@@ -110,6 +111,7 @@
           @test __utj(dpr) === dpr.upoly_idx_to_jet
           @test __jtu_idx(dpr) === dpr.jet_to_upoly_idx
           @test __are_perms_up_to_date(dpr) === dpr.are_perms_up_to_date
+          @test __ranking_epoch(dpr) === dpr.ranking_epoch
           @test __perm_for_sort(dpr) === dpr.permutation
           @test __perm_for_sort_poly(u1) === u1.permutation
           @test __perm_for_sort_poly(u2) === u2.permutation
@@ -544,6 +546,14 @@
           @test issorted(gens(dpr); rev = true)
           set_ranking!(dpr; partition = [[0, 1, 1], [1, 0, 0]], index_ordering_matrix = ZZ[ZZ(2)^62 1 1; 0 1 0; 0 0 1])
           @test issorted(gens(dpr); rev = true)
+
+          # Polynomials created before a change of the ranking use the new term order afterwards
+          f = u1 + u3_111
+          set_ranking!(dpr; partition = [[1, 0, 0], [0, 1, 1]])
+          @test leading_term(f) == u1
+          set_ranking!(dpr; partition = [[0, 1, 1], [1, 0, 0]])
+          gens(dpr)
+          @test leading_term(f) == u3_111
           set_ranking!(dpr; partition = [[0, 1, 1], [1, 0, 0]], index_ordering_name = :degrevlex)
 
           @testset "Check internals after changing ranking" begin
