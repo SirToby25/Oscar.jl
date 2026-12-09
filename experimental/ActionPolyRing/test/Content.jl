@@ -337,7 +337,7 @@
             @test collect(monomials(dpr())) == elem_type(dpr)[]
             @test collect(terms(dpr())) == elem_type(dpr)[]
             @test degrees(dpr()) == fill(-1, nvars(dpr))
-            for i in 1:length(nvars(dpr))
+            for i in 1:nvars(dpr)
               @test degree(dpr(), i) == degrees(dpr())[i]
             end
             @test_throws BoundsError degree(dpr(), 0)
@@ -458,7 +458,7 @@
             @test leading_term(f) == 2*u2_100*u1_100
             @test tail(f) == f - leading_term(f)
             @test degrees(f) == [0,1,1,1,0,1,0]
-            for i in 1:length(nvars(dpr))
+            for i in 1:nvars(dpr)
               @test degree(f, i) == degrees(f)[i]
               @test degree(f, i) == degree(f, gen(parent(f), i))
             end
@@ -619,7 +619,7 @@
             @test collect(monomials(dpr())) == elem_type(dpr)[]
             @test collect(terms(dpr())) == elem_type(dpr)[]
             @test degrees(dpr()) == fill(-1, nvars(dpr))
-            for i in 1:length(nvars(dpr))
+            for i in 1:nvars(dpr)
               @test degree(dpr(), i) == degrees(dpr())[i]
             end
             @test_throws BoundsError degree(dpr(), 0)
@@ -740,7 +740,7 @@
             @test leading_term(f) == -1*u3_111*u1_100
             @test tail(f) == f - leading_term(f)
             @test degrees(f) == [1,1,0,0,1,0,1]
-            for i in 1:length(nvars(dpr))
+            for i in 1:nvars(dpr)
               @test degree(f, i) == degrees(f)[i]
               @test degree(f, i) == degree(f, gen(parent(f), i))
             end
