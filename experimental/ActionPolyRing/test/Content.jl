@@ -916,13 +916,13 @@
 
   @testset "Fixed bugs" begin
     @testset "apply_action for difference wiping data" begin
-      R, (y_2, y_1) = difference_polynomial_ring(QQ, [:y2, :y1], 2; partition = [[1,1]], index_ordering_name=:degrevlex)
+      R, (y_2, y_1) = difference_polynomial_ring(QQ, [:y2, :y1], 2; partition = [[1,1]], index_ordering_name = :degrevlex)
       p = y_1^2 * apply_action(y_1, [0, 1]) - 1
       @test apply_action(p, 2) == apply_action(p, [0, 1])
       @test apply_action(p, 2) == R[2,[0,1]]^2*R[2,[0,2]] - 1
     end
     @testset "wrong length for exponent vector" begin
-      R, (y_2, y_1) = difference_polynomial_ring(QQ, [:y2, :y1], 2; partition = [[1,1]], index_ordering_name=:degrevlex)
+      R, (y_2, y_1) = difference_polynomial_ring(QQ, [:y2, :y1], 2; partition = [[1,1]], index_ordering_name = :degrevlex)
       f_1 = y_2[0,1]^3 + y_2
       f_2 = y_1^2 * y_2[1,0] + y_1[0,1] - 1
       f_3 = y_1[1,0]^4 + y_1[0,1]*y_2^2

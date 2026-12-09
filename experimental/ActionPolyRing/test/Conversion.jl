@@ -86,7 +86,7 @@
           @test conv_sorted(u_0) == gen(conv_sorted.mpr, 3)
         end
 
-        conv_unsorted = __algebraic_conversion_data(dpr, [u_0, u_y, u_x]; revsort=false)
+        conv_unsorted = __algebraic_conversion_data(dpr, [u_0, u_y, u_x]; revsort = false)
         @test conv_unsorted(u_0) == gen(conv_unsorted.mpr, 1)
         @test conv_unsorted(u_y) == gen(conv_unsorted.mpr, 2)
         @test conv_unsorted(u_x) == gen(conv_unsorted.mpr, 3)

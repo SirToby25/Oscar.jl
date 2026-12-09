@@ -535,13 +535,13 @@ Return `true` if `p` is a degree zero polynomial or the zero polynomial, i.e. a 
 is_constant(apre::ActionPolyRingElem) = is_constant(data(apre))
 
 @doc raw"""
-    vars(p::ActionPolyRingElem; sorted::Bool=true)
+    vars(p::ActionPolyRingElem; sorted::Bool = true)
 
 Return the jet variables actually occurring in `p` as a vector.
 If `sorted` is `true` (the default), the jet variables are sorted with respect to the
 ranking of the action polynomial ring containing `p`, leading with the largest jet variable.
 """
-function vars(apre::ActionPolyRingElem; sorted::Bool=true)
+function vars(apre::ActionPolyRingElem; sorted::Bool = true)
   apr = parent(apre)
   sorted || return apr.(vars(data(apre)))
   upr = base_ring(apr)
@@ -1357,10 +1357,10 @@ terms(a::ActionPolyRingElem{T}) where {T} = ActionPolyTerms{typeof(a)}(a)
 
 __iter_helper(f, poly, state) = state < length(poly) ? (f(poly, state + 1), state + 1) : nothing
 
-Base.iterate(x::ActionPolyCoeffs, state=0) = __iter_helper(coeff, x.poly, state)
-Base.iterate(x::ActionPolyExponentVectors, state=0) = __iter_helper(exponent_vector, x.poly, state)
-Base.iterate(x::ActionPolyMonomials, state=0) = __iter_helper(monomial, x.poly, state)
-Base.iterate(x::ActionPolyTerms, state=0) = __iter_helper(term, x.poly, state)
+Base.iterate(x::ActionPolyCoeffs, state = 0) = __iter_helper(coeff, x.poly, state)
+Base.iterate(x::ActionPolyExponentVectors, state = 0) = __iter_helper(exponent_vector, x.poly, state)
+Base.iterate(x::ActionPolyMonomials, state = 0) = __iter_helper(monomial, x.poly, state)
+Base.iterate(x::ActionPolyTerms, state = 0) = __iter_helper(term, x.poly, state)
 
 Base.length(x::Union{ActionPolyCoeffs, ActionPolyExponentVectors, ActionPolyMonomials, ActionPolyTerms}) = length(x.poly)
 
@@ -1518,7 +1518,7 @@ function __set_perm_for_sort_poly!(dpre::Union{DifferencePolyRingElem, Different
     dpre.permutation = Vector{Int}(undef, n)
   end
 
-  sortperm!(dpre.permutation, exps, rev=true, lt=(a, b) -> __is_less_wrt_perm(a, b, full_perm))
+  sortperm!(dpre.permutation, exps; rev = true, lt = (a, b) -> __is_less_wrt_perm(a, b, full_perm))
 
   __set_is_perm_up_to_date!(dpre, true)
   return dpre
@@ -1659,7 +1659,7 @@ This method configures the ranking of the action polynomial ring `A`, using an o
 # Examples
 
 ```jldoctest
-julia> dpr = differential_polynomial_ring(ZZ, [:a, :b, :c], 4; partition_name=:pot, index_ordering_name = :degrevlex)[1]; ranking(dpr)
+julia> dpr = differential_polynomial_ring(ZZ, [:a, :b, :c], 4; partition_name = :pot, index_ordering_name = :degrevlex)[1]; ranking(dpr)
 Ranking of differential polynomial ring in 3 action indeterminates over ZZ
 with action indeterminates partitioned by
   [[1, 0, 0], [0, 1, 0], [0, 0, 1]]

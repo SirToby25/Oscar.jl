@@ -1,4 +1,4 @@
-@testset "all tests - ActionMap.jl" verbose=true begin
+@testset "all tests - ActionMap.jl" verbose = true begin
 
   @testset "ZZ and QQ" begin
     s_ZZ = action_shift(ZZ)

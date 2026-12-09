@@ -206,7 +206,7 @@
       end
     end # two diff indets
     @testset "reduce wrt a set" begin
-      dpr, (u, v) = differential_polynomial_ring(QQ, [:u, :v], 1, index_ordering_name=:deglex)
+      dpr, (u, v) = differential_polynomial_ring(QQ, [:u, :v], 1; index_ordering_name = :deglex)
 
       q1 = v[1] - u[0]
       q2 = u[1] - v[0]
@@ -220,7 +220,7 @@
       @test is_partially_reduced(u[1], [q1, q2])
       @test is_reduced(v[0], [q1, q2])
 
-      dpr, (u, v) = difference_polynomial_ring(QQ, [:u, :v], 1, index_ordering_name=:deglex)
+      dpr, (u, v) = difference_polynomial_ring(QQ, [:u, :v], 1; index_ordering_name = :deglex)
 
       q1 = v[1] - u[0]
       q2 = u[1] - v[0]
@@ -376,7 +376,7 @@
       @test autoreduce([dpr(0), dpr(-1), dpr(2)]) == [dpr(-1)]
     end
     @testset "two differential indeterminates and two action maps" begin
-      dpr, (u, v) = differential_polynomial_ring(QQ, [:u, :v], 2; index_ordering_name=:degrevlex)
+      dpr, (u, v) = differential_polynomial_ring(QQ, [:u, :v], 2; index_ordering_name = :degrevlex)
 
       p1 = u[1, 1] - u[0, 0]
       p2 = u[1, 0] - v[1, 0]
