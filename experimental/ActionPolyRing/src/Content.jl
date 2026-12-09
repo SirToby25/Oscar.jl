@@ -6,6 +6,19 @@
 
 ##### Algebras #####
 
+# Construct the action polynomial ring of type `PolyT` and return it together with its jet variables with jet `[0, ..., 0]`.
+function __action_polynomial_ring(::Type{PolyT}, R::Ring, action_indeterminates::Union{Vector{Symbol}, Int},
+                                  action_maps::Vector{<:ActionMap}; kwargs...) where {PolyT <: ActionPolyRing}
+  if action_indeterminates isa Int
+    @req action_indeterminates >= 1 "The number of action indeterminates must be positive"
+    return __action_polynomial_ring(PolyT, R, [Symbol('u', i) for i in 1:action_indeterminates], action_maps; kwargs...)
+  end
+  apr = PolyT{elem_type(R)}(R, action_indeterminates, action_maps)
+  set_ranking!(apr; kwargs...)
+  jet_idxs = [(i, zeros(Int, n_action_maps(apr))) for i in 1:n_action_indeterminates(apr)]
+  return (apr, deepcopy.(__add_new_jetvar!(apr, jet_idxs)))
+end
+
 ### Trivial difference ###
 @doc raw"""
     difference_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, n_action_maps::Int) -> Tuple{DifferencePolyRing, Vector{DifferencePolyRingElem}}
@@ -55,18 +68,8 @@ julia> variablesS
  c[0,0,0,0]
 ```
 """
-function difference_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...)
-  action_maps = Union{TrivialActionShift{typeof(R)}, NontrivialActionShift{typeof(R)}}[action_shift(R) for _ in 1:n_action_maps]
-  dpr = DifferencePolyRing{elem_type(typeof(R))}(R, n_action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_action_maps)) for i in 1:n_action_indeterminates])))
-end
-
-function difference_polynomial_ring(R::Ring, action_indeterminates::Vector{Symbol}, n_action_maps::Int; kwargs...)
-  action_maps = Union{TrivialActionShift{typeof(R)}, NontrivialActionShift{typeof(R)}}[action_shift(R) for _ in 1:n_action_maps]
-  dpr = DifferencePolyRing{elem_type(typeof(R))}(R, action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_action_maps)) for i in 1:length(action_indeterminates)])))
+function difference_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, n_action_maps::Int; kwargs...)
+  return __action_polynomial_ring(DifferencePolyRing, R, action_indeterminates, [action_shift(R) for _ in 1:n_action_maps]; kwargs...)
 end
 
 @doc raw"""
@@ -121,22 +124,9 @@ julia> dpr, (u, v) = difference_polynomial_ring(S, [:u, :v], nontrivial_shifts)
 (Difference polynomial ring in 2 action indeterminates over S, DifferencePolyRingElem{QQPolyRingElem}[u[0,0], v[0,0]])
 ```
 """
-function difference_polynomial_ring(R::D, n_action_indeterminates::Int, action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
-  @req all(f -> domain(f) === R, action_maps) "The domain of all shift operators must be identical to the provided coefficient ring"
-  action_maps = convert(Vector{Union{TrivialActionShift{D}, NontrivialActionShift{D}}}, action_maps)
-  n_maps = length(action_maps)
-  dpr = DifferencePolyRing{elem_type(D)}(R, n_action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_maps)) for i in 1:n_action_indeterminates])))
-end
-
-function difference_polynomial_ring(R::D, action_indeterminates::Vector{Symbol}, action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
-  @req all(f -> domain(f) === R, action_maps) "The domain of all shift operators must be identical to the provided coefficient ring"
-  action_maps = convert(Vector{Union{TrivialActionShift{D}, NontrivialActionShift{D}}}, action_maps)
-  n_maps = length(action_maps)
-  dpr = DifferencePolyRing{elem_type(D)}(R, action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_maps)) for i in 1:length(action_indeterminates)])))
+function difference_polynomial_ring(R::D, action_indeterminates::Union{Vector{Symbol}, Int},
+                                    action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
+  return __action_polynomial_ring(DifferencePolyRing, R, action_indeterminates, action_maps; kwargs...)
 end
 
 @doc raw"""
@@ -200,18 +190,8 @@ julia> variablesS
  c[0,0,0,0]
 ```
 """
-function differential_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...)
-  action_maps = Union{TrivialActionDerivation{typeof(R)}, NontrivialActionDerivation{typeof(R)}}[action_derivation(R) for _ in 1:n_action_maps]
-  dpr = DifferentialPolyRing{elem_type(typeof(R))}(R, n_action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_action_maps)) for i in 1:n_action_indeterminates])))
-end
-
-function differential_polynomial_ring(R::Ring, action_indeterminates::Vector{Symbol}, n_action_maps::Int; kwargs...)
-  action_maps = Union{TrivialActionDerivation{typeof(R)}, NontrivialActionDerivation{typeof(R)}}[action_derivation(R) for _ in 1:n_action_maps]
-  dpr = DifferentialPolyRing{elem_type(typeof(R))}(R, action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_action_maps)) for i in 1:length(action_indeterminates)])))
+function differential_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, n_action_maps::Int; kwargs...)
+  return __action_polynomial_ring(DifferentialPolyRing, R, action_indeterminates, [action_derivation(R) for _ in 1:n_action_maps]; kwargs...)
 end
 
 @doc raw"""
@@ -266,22 +246,9 @@ julia> dpr, (u, v) = differential_polynomial_ring(S, [:u, :v], nontrivial_deriva
 (Differential polynomial ring in 2 action indeterminates over S, DifferentialPolyRingElem{QQMPolyRingElem}[u[0,0], v[0,0]])
 ```
 """
-function differential_polynomial_ring(R::D, n_action_indeterminates::Int, action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
-  @req all(f -> domain(f) === R, action_maps) "The domain of all derivations must be identical to the provided coefficient ring"
-  action_maps = convert(Vector{Union{TrivialActionDerivation{D}, NontrivialActionDerivation{D}}}, action_maps)
-  n_maps = length(action_maps)
-  dpr = DifferentialPolyRing{elem_type(D)}(R, n_action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_maps)) for i in 1:n_action_indeterminates])))
-end
-
-function differential_polynomial_ring(R::D, action_indeterminates::Vector{Symbol}, action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
-  @req all(f -> domain(f) === R, action_maps) "The domain of all derivations must be identical to the provided coefficient ring"
-  action_maps = convert(Vector{Union{TrivialActionDerivation{D}, NontrivialActionDerivation{D}}}, action_maps)
-  n_maps = length(action_maps)
-  dpr = DifferentialPolyRing{elem_type(D)}(R, action_indeterminates, action_maps)
-  set_ranking!(dpr; kwargs...)
-  return (dpr, deepcopy.(__add_new_jetvar!(dpr, [(i, zeros(Int, n_maps)) for i in 1:length(action_indeterminates)])))
+function differential_polynomial_ring(R::D, action_indeterminates::Union{Vector{Symbol}, Int},
+                                      action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
+  return __action_polynomial_ring(DifferentialPolyRing, R, action_indeterminates, action_maps; kwargs...)
 end
 
 @doc raw"""
