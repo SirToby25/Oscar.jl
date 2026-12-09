@@ -4,27 +4,20 @@
 #
 ###############################################################################
 
-### Trivial derivations ###
-function Base.show(io::IO, ::MIME"text/plain", m::TrivialActionDerivation)
+__show_name(::TrivialActionDerivation) = "Zero derivation"
+__show_name(::NontrivialActionDerivation) = "Derivation"
+__show_name(::TrivialActionShift) = "Identity shift"
+__show_name(::NontrivialActionShift) = "Shift operator"
+
+function Base.show(io::IO, ::MIME"text/plain", m::Union{TrivialActionDerivation, TrivialActionShift})
   io = pretty(io)
-  print(io, "Zero derivation on ", Lowercase(), domain(m))
+  print(io, __show_name(m), " on ", Lowercase(), domain(m))
 end
 
-function Base.show(io::IO, m::TrivialActionDerivation)
-  io = pretty(io)
-  if is_terse(io)
-    print(io, "Zero derivation")
-  else
-    print(io, "Zero derivation on ")
-    print(terse(io), Lowercase(), domain(m))
-  end
-end
-
-### Nontrivial derivations ###
-function Base.show(io::IO, ::MIME"text/plain", m::NontrivialActionDerivation)
+function Base.show(io::IO, ::MIME"text/plain", m::Union{NontrivialActionDerivation, NontrivialActionShift})
   io = pretty(io)
   R = domain(m)
-  print(io, "Derivation on ", Lowercase(), R)
+  print(io, __show_name(m), " on ", Lowercase(), R)
 
   if applicable(gens, R)
     print(io, "\ndefined by")
@@ -41,59 +34,12 @@ function Base.show(io::IO, ::MIME"text/plain", m::NontrivialActionDerivation)
   end
 end
 
-function Base.show(io::IO, m::NontrivialActionDerivation)
+function Base.show(io::IO, m::ActionMap)
   io = pretty(io)
   if is_terse(io)
-    print(io, "Derivation")
+    print(io, __show_name(m))
   else
-    print(io, "Derivation on ")
-    print(terse(io), Lowercase(), domain(m))
-  end
-end
-
-### Trivial shifts ###
-function Base.show(io::IO, ::MIME"text/plain", m::TrivialActionShift)
-  io = pretty(io)
-  print(io, "Identity shift on ", Lowercase(), domain(m))
-end
-
-function Base.show(io::IO, m::TrivialActionShift)
-  io = pretty(io)
-  if is_terse(io)
-    print(io, "Identity shift")
-  else
-    print(io, "Identity shift on ")
-    print(terse(io), Lowercase(), domain(m))
-  end
-end
-
-### Nontrivial shifts ###
-function Base.show(io::IO, ::MIME"text/plain", m::NontrivialActionShift)
-  io = pretty(io)
-  R = domain(m)
-  print(io, "Shift operator on ", Lowercase(), R)
-
-  if applicable(gens, R)
-    print(io, "\ndefined by")
-    print(io, Indent())
-    for g in gens(R)
-      print(io, "\n", g, " -> ", m(g))
-    end
-    print(io, Dedent())
-  else
-    print(io, "\ninduced by\n")
-    print(io, Indent())
-    show(io, MIME"text/plain"(), __underlying_map(m))
-    print(io, Dedent())
-  end
-end
-
-function Base.show(io::IO, m::NontrivialActionShift)
-  io = pretty(io)
-  if is_terse(io)
-    print(io, "Shift operator")
-  else
-    print(io, "Shift operator on ")
+    print(io, __show_name(m), " on ")
     print(terse(io), Lowercase(), domain(m))
   end
 end
@@ -104,49 +50,30 @@ end
 #
 ###############################################################################
 
-### Difference ###
-function Base.show(io::IO, ::MIME"text/plain", dpr::DifferencePolyRing)
+__show_name(::DifferencePolyRing) = "Difference polynomial ring"
+__show_name(::DifferentialPolyRing) = "Differential polynomial ring"
+__action_maps_show_name(::DifferencePolyRing) = "endomorphisms"
+__action_maps_show_name(::DifferentialPolyRing) = "derivations"
+
+function Base.show(io::IO, ::MIME"text/plain", apr::ActionPolyRing)
   io = pretty(io)
-  n = n_action_indeterminates(dpr)
-  print(io, "Difference polynomial ring in $n action indeterminates ")
-  join(io, action_indeterminates(dpr), ", ")
+  n = n_action_indeterminates(apr)
+  print(io, __show_name(apr), " in $n action indeterminates ")
+  join(io, action_indeterminates(apr), ", ")
   print(io, "\n")
-  print(io, "with $(n_action_maps(dpr)) commuting endomorphisms\n")
+  print(io, "with $(n_action_maps(apr)) commuting ", __action_maps_show_name(apr), "\n")
   print(io, Indent())
-  print(io, "over ", Lowercase(), coefficient_ring(dpr))
+  print(io, "over ", Lowercase(), coefficient_ring(apr))
   print(io, Dedent())
 end
 
-function Base.show(io::IO, dpr::DifferencePolyRing)
+function Base.show(io::IO, apr::ActionPolyRing)
   io = pretty(io)
   if is_terse(io)
-    print(io, "Difference polynomial ring")
+    print(io, __show_name(apr))
   else
-    print(io, "Difference polynomial ring in $(n_action_indeterminates(dpr)) action indeterminates over ")
-    print(terse(io), Lowercase(), coefficient_ring(dpr))
-  end
-end
-
-### Differential ###
-function Base.show(io::IO, ::MIME"text/plain", dpr::DifferentialPolyRing)
-  io = pretty(io)
-  n = n_action_indeterminates(dpr)
-  print(io, "Differential polynomial ring in $n action indeterminates ")
-  join(io, action_indeterminates(dpr), ", ")
-  print(io, "\n")
-  print(io, "with $(n_action_maps(dpr)) commuting derivations\n")
-  print(io, Indent())
-  print(io, "over ", Lowercase(), coefficient_ring(dpr))
-  print(io, Dedent())
-end
-
-function Base.show(io::IO, dpr::DifferentialPolyRing)
-  io = pretty(io)
-  if is_terse(io)
-    print(io, "Differential polynomial ring")
-  else
-    print(io, "Differential polynomial ring in $(n_action_indeterminates(dpr)) action indeterminates over ")
-    print(terse(io), Lowercase(), coefficient_ring(dpr))
+    print(io, __show_name(apr), " in $(n_action_indeterminates(apr)) action indeterminates over ")
+    print(terse(io), Lowercase(), coefficient_ring(apr))
   end
 end
 
@@ -301,12 +228,7 @@ function Base.show(io::IO, ran::ActionPolyRingRanking)
   if is_terse(io)
     print(io, "Ranking")
   else
-    if parent(ran) isa DifferencePolyRing
-      print(terse(io), "Ranking of difference polynomial ring")
-    end
-    if parent(ran) isa DifferentialPolyRing
-      print(terse(io), "Ranking of differential polynomial ring")
-    end
+    print(terse(io), "Ranking of ", Lowercase(), __show_name(parent(ran)))
   end
 end
 
