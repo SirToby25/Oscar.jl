@@ -107,12 +107,10 @@ of action polynomials with respect to Ritt ordering, use [`is_ritt_less`](@ref i
 function Base.isless(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
   check_parent(p, q)
   apr = parent(p)
-  vtj = __vtj(apr)
+  @req is_gen(p) && is_gen(q) "Not jet variables in comparison"
 
-  @req haskey(vtj, p) && haskey(vtj, q) "Not jet variables in comparison"
-
-  ind1 = vtj[p]
-  ind2 = vtj[q]
+  ind1 = __vtj(p)
+  ind2 = __vtj(q)
   i1, J1 = ind1[1], ind1[2]
   i2, J2 = ind2[1], ind2[2]
 
