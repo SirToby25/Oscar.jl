@@ -133,23 +133,11 @@ end
 #
 ###############################################################################
 
-function zero!(a::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = zero!(data(a))
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+zero!(a::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(a, zero!(data(a)))
 
-function one!(a::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = one!(data(a))
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+one!(a::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(a, one!(data(a)))
 
-function neg!(z::PolyT, a::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  z.p = neg!(data(z), data(a))
-  __set_is_perm_up_to_date!(z, false)
-  return z
-end
+neg!(z::PolyT, a::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(z, neg!(data(z), data(a)))
 
 function fit!(a::PolyT, n::Int) where {PolyT <: ActionPolyRingElem}
   fit!(data(a), n)
@@ -157,49 +145,21 @@ function fit!(a::PolyT, n::Int) where {PolyT <: ActionPolyRingElem}
   return a
 end
 
-function add!(a::PolyT, b::PolyT, c::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = add!(data(a), data(b), data(c))
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+add!(a::PolyT, b::PolyT, c::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(a, add!(data(a), data(b), data(c)))
 
-function add!(a::PolyT, b::PolyT, c::RingElement) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = add!(data(a), data(b), c)
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+add!(a::PolyT, b::PolyT, c::RingElement) where {PolyT <: ActionPolyRingElem} = __set_data!(a, add!(data(a), data(b), c))
 
-add!(a::PolyT, b::RingElement, c::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}} = add!(a, c, b)
+add!(a::PolyT, b::RingElement, c::PolyT) where {PolyT <: ActionPolyRingElem} = add!(a, c, b)
 
-function sub!(a::PolyT, b::PolyT, c::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = sub!(data(a), data(b), data(c))
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+sub!(a::PolyT, b::PolyT, c::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(a, sub!(data(a), data(b), data(c)))
 
-function sub!(a::PolyT, b::PolyT, c::RingElement) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = sub!(data(a), data(b), c)
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+sub!(a::PolyT, b::PolyT, c::RingElement) where {PolyT <: ActionPolyRingElem} = __set_data!(a, sub!(data(a), data(b), c))
 
-function sub!(a::PolyT, b::RingElement, c::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = sub!(data(a), b, data(c))
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+sub!(a::PolyT, b::RingElement, c::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(a, sub!(data(a), b, data(c)))
 
-function mul!(a::PolyT, b::PolyT, c::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = mul!(data(a), data(b), data(c))
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+mul!(a::PolyT, b::PolyT, c::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(a, mul!(data(a), data(b), data(c)))
 
-function mul!(a::PolyT, b::PolyT, c::RingElement) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = mul!(data(a), data(b), c)
-  __set_is_perm_up_to_date!(a, false)
-  return a
-end
+mul!(a::PolyT, b::PolyT, c::RingElement) where {PolyT <: ActionPolyRingElem} = __set_data!(a, mul!(data(a), data(b), c))
 
-mul!(a::PolyT, b::RingElement, c::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}} = mul!(a, c, b)
+mul!(a::PolyT, b::RingElement, c::PolyT) where {PolyT <: ActionPolyRingElem} = mul!(a, c, b)
 

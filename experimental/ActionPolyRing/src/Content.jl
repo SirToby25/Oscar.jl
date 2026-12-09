@@ -1466,6 +1466,21 @@ function __set_is_perm_up_to_date!(dpre::Union{DifferencePolyRingElem, Different
   return dpre
 end
 
+# Set the ranking of `dpr` to `ran`. Term orders computed for the previous ranking become outdated.
+function __set_ranking!(dpr::Union{DifferencePolyRing, DifferentialPolyRing}, ran::ActionPolyRingRanking)
+  dpr.ranking = ran
+  __set_are_perms_up_to_date!(dpr, false)
+  __increment_ranking_epoch!(dpr)
+  return dpr
+end
+
+# Set the underlying polynomial of `dpre` to `p`. The term order of `dpre` becomes outdated.
+function __set_data!(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem}, p::AbstractAlgebra.UniversalPolyRingElem)
+  dpre.p = p
+  __set_is_perm_up_to_date!(dpre, false)
+  return dpre
+end
+
 function __set_perm_for_sort!(dpr::Union{DifferencePolyRing, DifferentialPolyRing})
   M = riquier_matrix(ranking(dpr))
   jets = __utj(dpr)
@@ -1672,11 +1687,10 @@ function set_ranking!(dpr::PolyT;
     index_ordering_matrix::ZZMatrix = zero_matrix(ZZ, 0, 0)
   ) where {PolyT <: ActionPolyRing}
 
-  __set_are_perms_up_to_date!(dpr, false)
-  __increment_ranking_epoch!(dpr)
   m, n = n_action_indeterminates(dpr), n_action_maps(dpr)
-  dpr.ranking = ActionPolyRingRanking{PolyT}(dpr, __compute_ranking_params(m, n, partition_name, index_ordering_name, partition, index_ordering_matrix)...)
-  return ranking(dpr)
+  ran = ActionPolyRingRanking{PolyT}(dpr, __compute_ranking_params(m, n, partition_name, index_ordering_name, partition, index_ordering_matrix)...)
+  __set_ranking!(dpr, ran)
+  return ran
 end
 
 function __compute_ranking_params(m::Int, n::Int,
