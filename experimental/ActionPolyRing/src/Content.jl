@@ -84,7 +84,7 @@ difference polynomial ring.
 This constructor is preferred when one only wants to have one action indeterminate:
 ```jldoctest
 julia> R, x = difference_polynomial_ring(ZZ, :x, 2)
-(Difference polynomial ring in 1 action indeterminates over ZZ, x[0,0])
+(Difference polynomial ring in 1 action indeterminate over ZZ, x[0,0])
 
 julia> x
 x[0,0]
@@ -92,7 +92,7 @@ x[0,0]
 If we instead construct this ring by passing the single action indeterminate as a vector, the variable x does not behave as intended:
 ```jldoctest
 julia> R, x = difference_polynomial_ring(ZZ, [:x], 2)
-(Difference polynomial ring in 1 action indeterminates over ZZ, DifferencePolyRingElem{ZZRingElem}[x[0,0]])
+(Difference polynomial ring in 1 action indeterminate over ZZ, DifferencePolyRingElem{ZZRingElem}[x[0,0]])
 
 julia> x
 1-element Vector{DifferencePolyRingElem{ZZRingElem}}:
@@ -206,7 +206,7 @@ differential polynomial ring.
 This constructor is preferred when one only wants to have one action indeterminate:
 ```jldoctest
 julia> R, x = differential_polynomial_ring(ZZ, :x, 2)
-(Differential polynomial ring in 1 action indeterminates over ZZ, x[0,0])
+(Differential polynomial ring in 1 action indeterminate over ZZ, x[0,0])
 
 julia> x
 x[0,0]
@@ -214,11 +214,21 @@ x[0,0]
 If we instead construct this ring by passing the single action indeterminate as a vector, the variable x does not behave as intended:
 ```jldoctest
 julia> R, x = differential_polynomial_ring(ZZ, [:x], 2)
-(Differential polynomial ring in 1 action indeterminates over ZZ, DifferentialPolyRingElem{ZZRingElem}[x[0,0]])
+(Differential polynomial ring in 1 action indeterminate over ZZ, DifferentialPolyRingElem{ZZRingElem}[x[0,0]])
 
 julia> x
 1-element Vector{DifferentialPolyRingElem{ZZRingElem}}:
  x[0,0]
+```
+With only one derivation, this constructor yields an ordinary differential polynomial ring:
+```jldoctest
+julia> R, u = differential_polynomial_ring(QQ, :u, 1)
+(Differential polynomial ring in 1 action indeterminate over QQ, u[0])
+
+julia> R
+Differential polynomial ring in 1 action indeterminate u
+with 1 derivation
+  over rational field
 ```
 """
 function differential_polynomial_ring(R::Ring, action_indeterminate::Symbol, n_action_maps::Int; kwargs...)

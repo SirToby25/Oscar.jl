@@ -52,16 +52,17 @@ end
 
 __show_name(::DifferencePolyRing) = "Difference polynomial ring"
 __show_name(::DifferentialPolyRing) = "Differential polynomial ring"
-__action_maps_show_name(::DifferencePolyRing) = "endomorphisms"
-__action_maps_show_name(::DifferentialPolyRing) = "derivations"
+__action_maps_show_name(::DifferencePolyRing) = "endomorphism"
+__action_maps_show_name(::DifferentialPolyRing) = "derivation"
 
 function Base.show(io::IO, ::MIME"text/plain", apr::ActionPolyRing)
   io = pretty(io)
   n = n_action_indeterminates(apr)
-  print(io, __show_name(apr), " in $n action indeterminates ")
+  print(io, __show_name(apr), " in ", ItemQuantity(n, "action indeterminate"), " ")
   join(io, action_indeterminates(apr), ", ")
   print(io, "\n")
-  print(io, "with $(n_action_maps(apr)) commuting ", __action_maps_show_name(apr), "\n")
+  n_maps = n_action_maps(apr)
+  print(io, "with ", ItemQuantity(n_maps, (n_maps == 1 ? "" : "commuting ") * __action_maps_show_name(apr)), "\n")
   print(io, Indent())
   print(io, "over ", Lowercase(), coefficient_ring(apr))
   print(io, Dedent())
@@ -72,7 +73,7 @@ function Base.show(io::IO, apr::ActionPolyRing)
   if is_terse(io)
     print(io, __show_name(apr))
   else
-    print(io, __show_name(apr), " in $(n_action_indeterminates(apr)) action indeterminates over ")
+    print(io, __show_name(apr), " in ", ItemQuantity(n_action_indeterminates(apr), "action indeterminate"), " over ")
     print(terse(io), Lowercase(), coefficient_ring(apr))
   end
 end
