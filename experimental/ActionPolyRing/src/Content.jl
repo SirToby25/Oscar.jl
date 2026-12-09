@@ -519,10 +519,9 @@ function degree(apre::ActionPolyRingElem, i::Int, jet::Vector{Int})
   if is_zero(apre)
     return -1
   end
-  jtv = __jtv(apr)
-  if haskey(jtv, (i,jet))
-    idx = findfirst(var -> var == data(jtv[(i,jet)]), gens(upr))
-    return degree(data(apre), gen(upr, idx))
+  jtu = __jtu_idx(apr)
+  if haskey(jtu, (i, jet))
+    return degree(data(apre), gen(upr, jtu[(i, jet)]))
   end
   return 0
 end
@@ -530,7 +529,7 @@ end
 function degree(apre::ActionPolyRingElem{T}, var::ActionPolyRingElem{T}) where {T}
   check_parent(apre, var)
   @req is_gen(var) "Not a jet variable"
-  return degree(apre, __vtj(parent(apre))[var])
+  return degree(apre, __vtj(var))
 end
 
 degree(apre::ActionPolyRingElem, jet_idx::Tuple{Int, Vector{Int}}) = degree(apre, jet_idx...)
@@ -542,7 +541,7 @@ Return the degree of the polynomial `p` in the, among the currently tracked jet 
 The index of the jet variable may also be passed as a tuple. Alternatively, the jet variable may be passed right
 away instead of its index.
 """
-degree(apre::ActionPolyRingElem, i::Int) = degree(apre, __vtj(parent(apre))[gen(parent(apre), i)])
+degree(apre::ActionPolyRingElem, i::Int) = degree(apre, __vtj(gen(parent(apre), i)))
 
 @doc raw"""
     degrees(p::ActionPolyRingElem)
@@ -606,12 +605,10 @@ julia> gens(dpr)
 """
 function gen(apr::ActionPolyRing, i::Int, jet::Vector{Int})
   @req __is_valid_jet(apr, i, jet) "invalid jet variable"
-  jtv = __jtv(apr)
-  if haskey(jtv, (i, jet))
-    return deepcopy(jtv[(i, jet)])
+  if !haskey(__jtu_idx(apr), (i, jet))
+    __add_new_jetvar!(apr, i, jet)
   end
-  __add_new_jetvar!(apr, i, jet)
-  return deepcopy(jtv[(i, jet)])
+  return __jtv(apr, (i, jet))
 end
 
 gen(apr::ActionPolyRing, jet_idx::Tuple{Int, Vector{Int}}) = gen(apr, jet_idx...)
@@ -690,7 +687,7 @@ julia> gens(dpr)
  a[0,0,0,0]
 ```
 """
-gens(apr::ActionPolyRing) = sort!(collect(values(deepcopy(__jtv(apr)))); rev = true)
+gens(apr::ActionPolyRing) = sort!(apr.(gens(base_ring(apr))); rev = true)
 
 number_of_generators(apr::ActionPolyRing) = number_of_generators(base_ring(apr))
 
@@ -732,7 +729,7 @@ function getindex(var::ActionPolyRingElem, index_shift::Int...)
   apr = parent(var)
   @req length(index_shift) == n_action_maps(apr) "Expected $(n_action_maps(apr)) indices, got $(length(index_shift))"
   @req is_gen(var) "Not a jet variable"
-  i, jet = __vtj(apr)[var]
+  i, jet = __vtj(var)
   return gen(apr, i, jet .+ index_shift)
 end
 
@@ -827,7 +824,7 @@ tail(apre::ActionPolyRingElem) = apre - leading_term(apre)
 function derivative(apre::ActionPolyRingElem{T}, var::ActionPolyRingElem{T}) where {T}
   check_parent(apre, var)
   @req is_gen(var) "Not a jet variable"
-  return derivative(apre, __vtj(parent(var))[var])
+  return derivative(apre, __vtj(var))
 end
 
 @doc raw"""
@@ -840,9 +837,9 @@ This method allows all versions described in [Specifying jet variables](@ref spe
 function derivative(apre::ActionPolyRingElem, i::Int, jet::Vector{Int})
   apr = parent(apre)
   @req __is_valid_jet(apr, i, jet) "Invalid jet variable"
-  jtv = __jtv(apr)
-  if haskey(jtv, (i, jet))
-    return apr(derivative(data(apre), data(jtv[(i, jet)])))
+  jtu = __jtu_idx(apr)
+  if haskey(jtu, (i, jet))
+    return apr(derivative(data(apre), gen(base_ring(apr), jtu[(i, jet)])))
   end
   return zero(apr)
 end
@@ -896,7 +893,7 @@ function apply_action(dpre::DifferencePolyRingElem{T}, i::Int) where {T}
 
   is_zero(dpre) && return zero(dpr)
 
-  dpre_vars_idxs = map(var -> __vtj(dpr)[var], vars(dpre))
+  dpre_vars_idxs = map(__vtj, vars(dpre))
   add_new_vars_idx = Tuple{Int, Vector{Int}}[]
   for (var_idx, jet_vec) in dpre_vars_idxs
     new_jet = copy(jet_vec)
@@ -977,7 +974,7 @@ function apply_action(dpre::DifferentialPolyRingElem{T}, i::Int) where {T}
 
   is_zero(dpre) && return zero(dpr)
 
-  dpre_vars_idxs = map(var -> __vtj(dpr)[var], vars(dpre))
+  dpre_vars_idxs = map(__vtj, vars(dpre))
   add_new_vars_idx = Tuple{Int, Vector{Int}}[]
   for (var_idx, jet_vec) in dpre_vars_idxs
     new_jet = copy(jet_vec)
@@ -1048,7 +1045,7 @@ function apply_action(dpre::DifferencePolyRingElem{T}, d::Vector{Int}) where {T}
 
   is_zero(d) && return deepcopy(dpre)
 
-  dpre_vars_idxs = map(var -> __vtj(dpr)[var], vars(dpre))
+  dpre_vars_idxs = map(__vtj, vars(dpre))
   add_new_vars_idx = Tuple{Int, Vector{Int}}[]
   for (var_idx, jet_vec) in dpre_vars_idxs
     new_idx = (var_idx, jet_vec + d)
@@ -1150,7 +1147,7 @@ end
 function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, var::ActionPolyRingElem)
   check_parent(r1, r2) && check_parent(r1, var)
   @req is_gen(var) "Not a jet variable"
-  return resultant(r1, r2, __vtj(parent(var))[var])
+  return resultant(r1, r2, __vtj(var))
 end
 
 @doc raw"""
@@ -1165,9 +1162,9 @@ function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, i::Int, jet::
   check_parent(r1, r2)
   S = parent(r1)
   @req __is_valid_jet(S, i, jet) "Invalid jet variable"
-  jtv = __jtv(S)
-  if haskey(jtv, (i, jet))
-    return S(resultant(data(r1), data(r2), data(jtv[(i, jet)])))
+  jtu = __jtu_idx(S)
+  if haskey(jtu, (i, jet))
+    return S(resultant(data(r1), data(r2), gen(base_ring(S), jtu[(i, jet)])))
   end
   if is_zero(r1) || is_zero(r2)
     return zero(S)
@@ -1252,7 +1249,7 @@ end
 function univariate_coefficients(r::ActionPolyRingElem, var::ActionPolyRingElem)
   check_parent(r, var)
   @req is_gen(var) "Not a jet variable"
-  return univariate_coefficients(r, __vtj(parent(var))[var])
+  return univariate_coefficients(r, __vtj(var))
 end
 
 @doc raw"""
@@ -1268,7 +1265,7 @@ function univariate_coefficients(r::ActionPolyRingElem, i::Int, jet::Vector{Int}
   d == 0 && return [deepcopy(r)]
 
   res = [zero(r) for _ in 1:d+1]
-  var = __jtv(parent(r))[(i, jet)]
+  var = __jtv(parent(r), (i, jet))
   v_idx = var_index(var)
 
   for (t, e) in zip(terms(r), exponents(r))
@@ -1287,7 +1284,7 @@ univariate_coefficients(r::ActionPolyRingElem, i::Int) = univariate_coefficients
 function univariate_leading_coefficient(r::ActionPolyRingElem, var::ActionPolyRingElem)
   check_parent(r, var)
   @req is_gen(var) "Not a jet variable"
-  return univariate_leading_coefficient(r, __vtj(parent(var))[var])
+  return univariate_leading_coefficient(r, __vtj(var))
 end
 
 @doc raw"""
@@ -1305,7 +1302,7 @@ function univariate_leading_coefficient(r::ActionPolyRingElem, i::Int, jet::Vect
   d == 0 && return deepcopy(r)
 
   res = zero(r)
-  var = __jtv(parent(r))[(i, jet)]
+  var = __jtv(parent(r), (i, jet))
   v_idx = var_index(var)
 
   for (t, e) in zip(terms(r), exponents(r))
@@ -1548,9 +1545,9 @@ __is_perm_up_to_date(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingEle
 
 # Ring getters
 base_ring(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.upoly_ring
-__jtv(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.jet_to_var::Dict{Tuple{Int, Vector{Int}}, elem_type(dpr)}
-__vtj(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.var_to_jet::Dict{elem_type(dpr), Tuple{Int, Vector{Int}}}
 __jtu_idx(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.jet_to_upoly_idx
+# The jet vectors stored here are shared with the keys of `__jtu_idx(dpr)` and must not be mutated; copy them before modifying.
+__utj(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.upoly_idx_to_jet
 __are_perms_up_to_date(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.are_perms_up_to_date
 
 # =========================================
@@ -1632,21 +1629,29 @@ end
 # Setters for internal state (end)
 # =========================================
 
-#Check if the jet_to_var dictionary of apr could contain the key (i,jet).
+# Return the tracked jet variable of `apr` specified by `jet_idx`. Assumes that it is tracked.
+__jtv(apr::ActionPolyRing, jet_idx::Tuple{Int, Vector{Int}}) = apr(gen(base_ring(apr), __jtu_idx(apr)[jet_idx]))
+
+# Return the position of the jet variable `var` in the generators of `base_ring(parent(var))`.
+# Reading the exponent vector is much cheaper than `var_index`, which is linear in the number of generators.
+__upoly_idx(var::ActionPolyRingElem) = findfirst(!is_zero, exponent_vector(data(var), 1))
+
+# Return the index `(i, jet)` of the jet variable `var`.
+# The returned jet vector is shared with the internal index maps and must not be mutated; copy it before modifying.
+__vtj(var::ActionPolyRingElem) = __utj(parent(var))[__upoly_idx(var)]
+
+# Check if `(i, jet)` specifies a jet variable of `apr`, tracked or not.
 __is_valid_jet(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = i in 1:n_action_indeterminates(apr) && length(jet) == n_action_maps(apr) && all(>=(0), jet)
 
 function __add_new_jetvar!(apr::ActionPolyRing, jet_idxs::Vector{Tuple{Int, Vector{Int}}})
   __set_are_perms_up_to_date!(apr, false)
   s_vec = map(jet_idx -> string(action_indeterminates(apr)[jet_idx[1]]) * "[" * join(jet_idx[2], ",") * "]", jet_idxs)::Vector{String}
   upr = base_ring(apr)
-  ng = ngens(upr)
   new_vars = apr.(gens(upr, s_vec))
-  for k in 1:length(new_vars)
-    var = new_vars[k]
-    jetvaridx = jet_idxs[k]
-    __jtv(apr)[jetvaridx] = var
-    __vtj(apr)[var] = jetvaridx
-    __jtu_idx(apr)[jetvaridx] = ng + k
+  utj = __utj(apr)
+  for jetvaridx in jet_idxs
+    push!(utj, jetvaridx) # new jet variables are appended to upoly_ring, so the position is the new length of utj
+    __jtu_idx(apr)[jetvaridx] = length(utj)
   end
   return new_vars
 end
