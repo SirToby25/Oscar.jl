@@ -110,7 +110,7 @@ function expressify(a::ActionPolyRingElem, x = symbols(parent(a)); context = not
   end
 
   if ld_ind == 0 # a is an element of the base ring
-    return Expr(:call, :+, expressify(coeff(a, 1), context = context))
+    return Expr(:call, :+, expressify(coeff(a, 1); context = context))
   end
 
   sum = Expr(:call, :+)
@@ -120,7 +120,7 @@ function expressify(a::ActionPolyRingElem, x = symbols(parent(a)); context = not
   for (c, e) in zip(coefficients(a), es)
     cur_exp = e[ld_ind]
     coeff_prod = Expr(:call, :*)
-    push!(coeff_prod.args, expressify(c, context = context))
+    push!(coeff_prod.args, expressify(c; context = context))
     __expressify_coeff_monomial!(coeff_prod, x, e, ld_ind)
 
     if cur_exp == prev_exp # still part of the coefficient sum

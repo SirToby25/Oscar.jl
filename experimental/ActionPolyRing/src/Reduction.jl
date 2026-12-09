@@ -252,7 +252,7 @@ function autoreduce(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
 
   # S will serve as the working list throughout this algorithm
   S = filter(!is_zero, S)
-  sort!(S, lt=is_ritt_less)
+  sort!(S; lt = is_ritt_less)
   A = PolyT[] # The "successively" built up autoreduced set
 
   while !is_empty(S)
@@ -292,12 +292,12 @@ function autoreduce(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
       # inserting elts of A
       while !is_empty(A) && is_ritt_less(p, A[end])
         q_popped = pop!(A)
-        idx = searchsortedfirst(S, q_popped, lt=is_ritt_less)
+        idx = searchsortedfirst(S, q_popped; lt = is_ritt_less)
         insert!(S, idx, q_popped)
       end
 
       # inserting p
-      idx = searchsortedfirst(S, p, lt=is_ritt_less)
+      idx = searchsortedfirst(S, p; lt = is_ritt_less)
       insert!(S, idx, p)
 
       continue
@@ -423,7 +423,7 @@ function is_autoreduced(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
   end
 
   any(is_constant, S) && return (length(S) == 1 && !is_zero(only(S)))
-  !issorted(S, lt=is_ritt_less) && return false
+  !issorted(S; lt = is_ritt_less) && return false
 
   for i in 1:length(S)
     for j in 1:length(S)
@@ -568,7 +568,7 @@ function __core_partially_reduce(p::P, S::Vector{P}, track_factors::Bool) where 
   factors = P[]
   has_const && return (zero(p), factors)
 
-  sorted_S = sort(S, lt=is_ritt_less)
+  sorted_S = sort(S; lt = is_ritt_less)
 
   res = p
   changed = true
@@ -620,7 +620,7 @@ function __core_reduce(p::P, S::Vector{P}, track_factors::Bool) where {P <: Unio
   factors = P[]
   has_const && return (zero(p), factors)
 
-  sorted_S = sort(S, lt=__is_ritt_less)
+  sorted_S = sort(S; lt = __is_ritt_less)
 
   res = p
   changed = true
