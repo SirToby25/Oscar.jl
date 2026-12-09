@@ -53,63 +53,42 @@ end
 abstract type ActionPolyRing{T} <: Ring end
 abstract type ActionPolyRingElem{T} <: RingElem end
 
- # To be implemented by subtypes:
- # Mandatory:
- #  Getters:
- #   __are_perms_up_to_date(R::MyActionPolyRing) -> Bool
- #   __ranking_epoch(R::MyActionPolyRing) -> Int
- #   __is_perm_up_to_date(x::MyActionPolyRing) -> Bool
- #   __jtu_idx(R::MyActionPolyRing) -> Dict{Tuple{Int, Vector{Int}}, Int}
- #   __perm_for_sort(R::MyActionPolyRing) -> Vector{Int}
- #   __perm_for_sort_poly(x::MyActionPolyRingElem) -> Vector{Int}
- #   __utj(R::MyActionPolyRing) -> Vector{Tuple{Int, Vector{Int}}}
- #   base_ring(R::MyActionPolyRing) -> AbstractAlgebra.UniversalPolyRing{T}
- #   data(x::MyActionPolyRingElem) -> AbstractAlgebra.UniversalPolyRingElem{T}
- #   elem_type(::Type{MyActionPolyRing{T}}) = MyActionPolyRingElem{T}
- #   action_indeterminates(R::MyActionPolyRing) -> Vector{Symbols}
- #   action_maps(R::MyActionPolyRing) -> Vector{ActionMap}
- #   parent(x::MyActionPolyRingElem{T}) -> MyActionPolyRing{T}
- #   parent_type(::Type{MyActionPolyRingElem{T}}) = MyActionPolyRing{T}
- #   ranking(R::MyActionPolyRing{T}) -> ActionPolyRingRanking{MyActionPolyRing{T}}
- #
- #  Setters:
- #   function __set_are_perms_up_to_date!(R::MyActionPolyRing, update::Bool)
- #     R.are_perms_up_to_date = update
- #   end
- #
- #   function __increment_ranking_epoch!(R::MyActionPolyRing)
- #     R.ranking_epoch += 1
- #   end
- #
- #   function __set_is_perm_up_to_date!(x::MyActionPolyRingElem, update::Bool)
- #     x.perm_epoch = update ? __ranking_epoch(parent(x)) : 0
- #   end
- #
- #   function __set_perm_for_sort!(R::MyActionPolyRing)
- #     R.permutation = sortperm(R.(gens(base_ring(R))); rev = true)
- #     __set_are_perms_up_to_date!(R, true)
- #   end
- #
- #   function __set_perm_for_sort_poly!(x::MyActionPolyRingElem)
- #     exps = collect(exponents(data(x)))
- #     n = length(exps)
- #     if n <= 1
- #       x.permutation = collect(1:n)
- #       return __set_is_perm_up_to_date!(x, true)
- #     end
- #
- #     perm = (parent(x).permutation)[1:min(end, length(exps[1]))] #trim unused indices (avoids padding with zeros)
- #
- #     x.permutation = sortperm(exps; lt=__my_lt_for_vec(perm), rev=true)
- #     __set_is_perm_up_to_date!(x, true)
- #   end
- #
- #  Constructors:
- #    function (R::MyActionPolyRing{T})(x::MyActionPolyRingElem{T}) where {T}
- #      @req parent(x) === R "Wrong parent"
- #      return a
- #    end
- #
+# Interface for subtypes MyActionPolyRing{T} <: ActionPolyRing{T} and
+# MyActionPolyRingElem{T} <: ActionPolyRingElem{T}. DifferencePolyRing and
+# DifferentialPolyRing share their fields and implement the internal methods
+# below in Content.jl, where also their semantics is described.
+#
+# Ring methods:
+#   base_ring(R::MyActionPolyRing{T}) -> AbstractAlgebra.UniversalPolyRing{T}
+#   action_indeterminates(R::MyActionPolyRing) -> Vector{Symbol}
+#   action_maps(R::MyActionPolyRing) -> Vector{<:ActionMap}
+#   ranking(R::MyActionPolyRing{T}) -> ActionPolyRingRanking{MyActionPolyRing{T}}
+#   elem_type(::Type{MyActionPolyRing{T}}) = MyActionPolyRingElem{T}
+#   __jtu_idx(R::MyActionPolyRing) -> Dict{Tuple{Int, Vector{Int}}, Int}
+#   __utj(R::MyActionPolyRing) -> Vector{Tuple{Int, Vector{Int}}}
+#   __are_perms_up_to_date(R::MyActionPolyRing) -> Bool
+#   __ranking_epoch(R::MyActionPolyRing) -> Int
+#   __perm_for_sort(R::MyActionPolyRing) -> Vector{Int}
+#   __set_are_perms_up_to_date!(R::MyActionPolyRing, update::Bool)
+#   __increment_ranking_epoch!(R::MyActionPolyRing)
+#   __set_perm_for_sort!(R::MyActionPolyRing)
+#   (R::MyActionPolyRing{T})(x::MyActionPolyRingElem{T}) -> x, after checking the parent of x
+#   set_ranking! assigns the field `ranking` of R directly.
+#
+# Element methods:
+#   MyActionPolyRingElem{T}(R::MyActionPolyRing{T}) -> zero element of R
+#   MyActionPolyRingElem{T}(R::MyActionPolyRing{T}, p::AbstractAlgebra.UniversalPolyRingElem{T})
+#   data(x::MyActionPolyRingElem{T}) -> AbstractAlgebra.UniversalPolyRingElem{T}
+#   parent(x::MyActionPolyRingElem{T}) -> MyActionPolyRing{T}
+#   parent_type(::Type{MyActionPolyRingElem{T}}) = MyActionPolyRing{T}
+#   __is_perm_up_to_date(x::MyActionPolyRingElem) -> Bool
+#   __perm_for_sort_poly(x::MyActionPolyRingElem) -> Vector{Int}
+#   __set_is_perm_up_to_date!(x::MyActionPolyRingElem, update::Bool)
+#   __set_perm_for_sort_poly!(x::MyActionPolyRingElem)
+#   apply_action(x::MyActionPolyRingElem, i::Int) -> MyActionPolyRingElem
+#   apply_action(x::MyActionPolyRingElem, d::Vector{Int}) -> MyActionPolyRingElem
+#   Base.hash(x::MyActionPolyRingElem, h::UInt) -> UInt
+#   Base.deepcopy_internal(x::MyActionPolyRingElem, dict::IdDict) -> MyActionPolyRingElem
 
 ###############################################################################
 #
