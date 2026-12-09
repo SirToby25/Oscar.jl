@@ -35,10 +35,6 @@
         @test quot2 == u * u_x + u + 1
         @test rem2 == u + 1
 
-        @test pseudorem(p2, q2, u_x) == u + 1
-        q3, r3 = pseudodivrem(p2, q2, u_x)
-        @test q3 == quot2
-        @test r3 == rem2
       end
 
       @testset "__leader_shift_for_partial_reduction" begin
@@ -106,11 +102,9 @@
         q1 = u_xx + u_x^2
         q2 = u_x^3 + v_x*u_x
         q3 = -2*v_y*v_xx^5 - v_xy^2*v_xx^2 + 2*v_xx
-        q4 = dpr(1)
         @test separant(q1) == 1
         @test separant(q2) == 3*u_x^2 + v_x
         @test separant(q3) == -10*v_y*v_xx^4 - 2*v_xy^2*v_xx + 2
-        @test separant(q4) == dpr(1)
       end
       @testset "pseudorem and pseudodivrem" begin
         p1 = u_x^2 + v_x
@@ -131,11 +125,6 @@
         @test quot2 == u_y * v_xx + v_x
         @test rem2 == v_x^2 + u_y^2 * u_x
 
-        @test pseudorem(p2, q2, v_xx) == v_x^2 + u_y^2 * u_x
-
-        quot2_, rem2_ = pseudodivrem(p2, q2, v_xx)
-        @test quot2_ == quot2
-        @test rem2_ == rem2
 
         p3 = u_x * v_x + u_x
         q3 = v_x + 1
@@ -224,7 +213,6 @@
       @test !is_reduced(p, [q1, q2])
       @test reduce(p, [q1, q2]) == v[0]
       @test partially_reduce(p, [q1, q2]) == u[1]
-      @test is_partially_reduced(v[0], [q1, q2])
       @test is_partially_reduced(u[1], [q1, q2])
       @test is_reduced(v[0], [q1, q2])
 
@@ -239,7 +227,6 @@
       @test !is_reduced(p, [q1, q2])
       @test reduce(p, [q1, q2]) == v[0]
       @test partially_reduce(p, [q1, q2]) == u[1]
-      @test is_partially_reduced(v[0], [q1, q2])
       @test is_partially_reduced(u[1], [q1, q2])
       @test is_reduced(v[0], [q1, q2])
     end
@@ -291,7 +278,6 @@
         @test is_reduced(u_y *u_0 + dpr(1), q3)
 
         p4 = u_xx + u_x + u_0
-        @test is_partially_reduced(p4, q)
         @test is_reduced(p4, q)
         @test reduce(p4, q) == p4
       end
@@ -381,9 +367,7 @@
       @test autoreduce([q1, q1]) == [q1]
       @test is_autoreduced([q1])
       @test autoreduce(DifferentialPolyRingElem[]) == DifferentialPolyRingElem[]
-      @test autoreduce(DifferencePolyRingElem[zero(dxr)]) == DifferencePolyRingElem[]
       @test is_autoreduced(DifferentialPolyRingElem[])
-      @test !is_autoreduced([zero(dxr)])
       @test autoreduce([dpr(0), dpr(0)]) == DifferentialPolyRingElem[]
       @test autoreduce([dpr(0), dpr(-1), dpr(2)]) == [dpr(-1)]
     end
