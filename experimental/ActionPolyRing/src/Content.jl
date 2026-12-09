@@ -1711,8 +1711,7 @@ __add_new_jetvar!(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = __add_new_jet
 
 Return the ranking of the jet variables of the difference or differential polynomial ring `dpr`.
 """
-ranking(dpr::DifferencePolyRing{T}) where {T} = dpr.ranking::ActionPolyRingRanking{DifferencePolyRing{T}}
-ranking(dpr::DifferentialPolyRing{T}) where {T} = dpr.ranking::ActionPolyRingRanking{DifferentialPolyRing{T}}
+ranking(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.ranking
 
 @doc raw"""
     set_ranking!(A::ActionPolyRing;
