@@ -111,6 +111,33 @@ abstract type ActionPolyRingElem{T} <: RingElem end
  #    end
  #
 
+###############################################################################
+#
+#  Rankings
+#
+###############################################################################
+
+# For a ranking of jet variables, e.g. u1[123], u3[041], ... one needs:
+# - An ordering to compare the action indeterminates u_1, ..., u_n
+# - An ordering of the multiindices (this is like a monomial_ordering)
+# - A decision on which of the two has priority, e.g. position-over-term (pot)
+#   or term-over-position (top). Here, the position of the jet variable corresponding
+#   to (i, [a_1, ..., a_n]) is the first coordinate, i.e. i. More generally, this decision means
+#   choosing an ordered partition of the set {1, ...,m}, pot and top being the choices of the two trivial
+#   partitions
+
+mutable struct ActionPolyRingRanking{PolyT <: ActionPolyRing}
+  ring::PolyT
+  partition::Vector{Vector{Int}}
+  index_ordering_matrix::ZZMatrix
+  riquier_matrix::ZZMatrix
+
+  function ActionPolyRingRanking{PolyT}(S::PolyT, partition::Vector{Vector{Int}}, index_ordering_matrix::ZZMatrix) where {T, PolyT <: ActionPolyRing{T}}
+    return new{PolyT}(S, partition, index_ordering_matrix)
+  end
+
+end
+
 ### Difference ###
 mutable struct DifferencePolyRing{T} <: ActionPolyRing{T}
   upoly_ring::AbstractAlgebra.UniversalPolyRing{T}
@@ -120,7 +147,7 @@ mutable struct DifferencePolyRing{T} <: ActionPolyRing{T}
   ranking_epoch::Int # incremented by set_ranking!, so that term orders of elements computed for an older ranking are recomputed
   jet_to_upoly_idx::Dict{Tuple{Int, Vector{Int}}, Int} # (i, jet) -> position of the jet variable in upoly_ring
   upoly_idx_to_jet::Vector{Tuple{Int, Vector{Int}}} # position in upoly_ring -> (i, jet)
-  ranking::Any #Alyways of type ActionPolyRanking{T, DifferencePolyRing{T}}
+  ranking::ActionPolyRingRanking{DifferencePolyRing{T}}
   permutation::Vector{Int}
 
   function DifferencePolyRing{T}(R::D, n_action_indeterminates::Int, action_maps::Vector{Union{TrivialActionShift{D}, NontrivialActionShift{D}}}) where {D <: Ring, T}
@@ -167,7 +194,7 @@ mutable struct DifferentialPolyRing{T} <: ActionPolyRing{T}
   ranking_epoch::Int # incremented by set_ranking!, so that term orders of elements computed for an older ranking are recomputed
   jet_to_upoly_idx::Dict{Tuple{Int, Vector{Int}}, Int} # (i, jet) -> position of the jet variable in upoly_ring
   upoly_idx_to_jet::Vector{Tuple{Int, Vector{Int}}} # position in upoly_ring -> (i, jet)
-  ranking::Any #Always of type ActionPolyRanking{T, DifferentialPolyRing{T}}
+  ranking::ActionPolyRingRanking{DifferentialPolyRing{T}}
   permutation::Vector{Int}
 
   function DifferentialPolyRing{T}(R::D, n_action_indeterminates::Int, action_maps::Vector{Union{TrivialActionDerivation{D}, NontrivialActionDerivation{D}}}) where {D <: Ring, T}
@@ -216,30 +243,4 @@ struct ActionPolyExponentVectors{PolyT<:ActionPolyRingElem} poly::PolyT end
 struct ActionPolyTerms{PolyT<:ActionPolyRingElem} poly::PolyT end
 struct ActionPolyMonomials{PolyT<:ActionPolyRingElem} poly::PolyT end
 
-###############################################################################
-#
-#  Rankings
-#
-###############################################################################
-
-# For a ranking of jet variables, e.g. u1[123], u3[041], ... one needs:
-# - An ordering to compare the action indeterminates u_1, ..., u_n
-# - An ordering of the multiindices (this is like a monomial_ordering)
-# - A decision on which of the two has priority, e.g. position-over-term (pot)
-#   or term-over-position (top). Here, the position of the jet variable corresponding
-#   to (i, [a_1, ..., a_n]) is the first coordinate, i.e. i. More generally, this decision means
-#   choosing an ordered partition of the set {1, ...,m}, pot and top being the choices of the two trivial
-#   partitions
-
-mutable struct ActionPolyRingRanking{PolyT <: ActionPolyRing}
-  ring::PolyT
-  partition::Vector{Vector{Int}}
-  index_ordering_matrix::ZZMatrix
-  riquier_matrix::ZZMatrix
-
-  function ActionPolyRingRanking{PolyT}(S::PolyT, partition::Vector{Vector{Int}}, index_ordering_matrix::ZZMatrix) where {T, PolyT <: ActionPolyRing{T}}
-    return new{PolyT}(S, partition, index_ordering_matrix)
-  end
-
-end
 

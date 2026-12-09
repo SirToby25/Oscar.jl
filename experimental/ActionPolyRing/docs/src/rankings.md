@@ -1,6 +1,6 @@
 # [Riquier rankings in OSCAR](@id riquier_rankings_in_OSCAR)
 
-In OSCAR, we define rankings, i.e., total orderings of ``X``, by combining the natural *less-than* relation on ``\underline{m}``
+In OSCAR, we define rankings, i.e., total orderings of ``X``, by combining the reversed natural ordering on ``\underline{m}``
 with a customizable total ordering on ``\mathbb{N}_0^n``. The latter is constructed as a matrix ordering; see
 [`index_ordering_matrix`](@ref).
 
@@ -11,7 +11,7 @@ See [`partition`](@ref partition(r::ActionPolyRingRanking)).
 Consider two elements ``x_1 = (i_1, J_1), x_2 = (i_2, J_2) \in X``. Then ``x_1 < x_2`` if and only if:
 1. The block of ``i_1`` is smaller than that of ``i_2``.
 2. ``i_1`` and ``i_2`` are in the same block and ``J_1 < J_2`` with respect to the total ordering on ``\mathbb{N}_0^n``.
-3. ``i_1`` and ``i_2`` are in the same block, ``J_1 = J_2`` and ``i_1 < i_2``.
+3. ``i_1`` and ``i_2`` are in the same block, ``J_1 = J_2`` and ``i_1 > i_2``.
 
 ---
 
@@ -29,7 +29,7 @@ set_ranking!
 
 ```@docs
 parent(r::ActionPolyRingRanking)
-ranking(r::DifferencePolyRing)
+ranking(r::Union{DifferencePolyRing, DifferentialPolyRing})
 riquier_matrix(r::ActionPolyRingRanking)
 index_ordering_matrix(r::ActionPolyRingRanking)
 partition(r::ActionPolyRingRanking)
