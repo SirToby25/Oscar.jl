@@ -109,27 +109,7 @@ function Base.isless(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
   apr = parent(p)
   @req is_gen(p) && is_gen(q) "Not jet variables in comparison"
 
-  ind1 = __vtj(p)
-  ind2 = __vtj(q)
-  i1, J1 = ind1[1], ind1[2]
-  i2, J2 = ind2[1], ind2[2]
-
-  M = riquier_matrix(ranking(apr))
-  m = n_action_indeterminates(apr)
-
-  for k in 1:size(M, 1)
-    val1 = M[k, i1]
-    for l in 1:length(J1)
-      val1 += M[k, m + l] * J1[l]
-    end
-    val2 = M[k, i2]
-    for l in 1:length(J2)
-      val2 += M[k, m + l] * J2[l]
-    end
-    val1 != val2 && return val1 < val2
-  end
-
-  return false
+  return __is_less_jet(riquier_matrix(ranking(apr)), n_action_indeterminates(apr), __vtj(p), __vtj(q))
 end
 
 ### Hashes ###

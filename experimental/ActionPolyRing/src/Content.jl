@@ -566,8 +566,10 @@ If `sorted` is `true` (the default), the jet variables are sorted with respect t
 ranking of the action polynomial ring containing `p`, leading with the largest jet variable.
 """
 function vars(apre::ActionPolyRingElem; sorted::Bool=true)
-  v = parent(apre).(vars(data(apre)))
-  return sorted ? sort!(v; rev = true) : v
+  apr = parent(apre)
+  sorted || return apr.(vars(data(apre)))
+  upr = base_ring(apr)
+  return [apr(gen(upr, k)) for k in __sorted_var_upoly_idxs(apre)]
 end
 
 @doc raw"""
@@ -628,7 +630,7 @@ julia> set_ranking!(dpr; partition = [[0,1,1],[1,0,0]]); gen(dpr, 2)
 c[0,0,0,0]
 ```
 """
-gen(apr::ActionPolyRing, i::Int) = gens(apr)[i]
+gen(apr::ActionPolyRing, i::Int) = apr(gen(base_ring(apr), __perm_for_sort(apr)[i]))
 
 @doc raw"""
     gens(A::ActionPolyRing, jet_idxs::Vector{Tuple{Int, Vector{Int}}})
@@ -687,7 +689,10 @@ julia> gens(dpr)
  a[0,0,0,0]
 ```
 """
-gens(apr::ActionPolyRing) = sort!(apr.(gens(base_ring(apr))); rev = true)
+function gens(apr::ActionPolyRing)
+  upr = base_ring(apr)
+  return [apr(gen(upr, k)) for k in __perm_for_sort(apr)]
+end
 
 number_of_generators(apr::ActionPolyRing) = number_of_generators(base_ring(apr))
 
@@ -740,7 +745,7 @@ Return the integer `i` such that `p` is the `i`-th largest currently tracked jet
 """
 function var_index(x::ActionPolyRingElem)
   @req is_gen(x) "Not a jet variable in var_index"
-  return findfirst(==(x), gens(parent(x)))
+  return findfirst(==(__upoly_idx(x)), __perm_for_sort(parent(x)))
 end
 
 @doc raw"""
@@ -929,12 +934,10 @@ function apply_action(dpre::DifferencePolyRingElem{T}, i::Int) where {T}
   for term in terms(upre)
     coeff_t = shift_map(coeff(term, 1))
 
-    vars_t = vars(term)
     ev = append!(exponent_vector(term, 1), fill(0, ngens(upr) - length(exponent_vector(term, 1))))
     new_exp_vec = fill(0, length(ev))
 
-    for var in vars_t
-      var_pos = findfirst(==(var), gens(upr))
+    for var_pos in findall(!is_zero, ev)
       shifted_var_pos = old_to_new_pos[var_pos]
 
       new_exp_vec[shifted_var_pos] = ev[var_pos]
@@ -1009,7 +1012,6 @@ function apply_action(dpre::DifferentialPolyRingElem{T}, i::Int) where {T}
 
   for term in terms(upre)
     coeff_t = coeff(term, 1)
-    vars_t = vars(term)
     ev = append!(exponent_vector(term, 1), fill(0, ngens(upr) - length(exponent_vector(term, 1))))
 
     # Leibniz rule 1/2: D_i(c) * M
@@ -1019,8 +1021,7 @@ function apply_action(dpre::DifferentialPolyRingElem{T}, i::Int) where {T}
     end
 
     # Leibniz rule 2/2: c * D_i(M)
-    for var in vars_t
-      var_pos = findfirst(==(var), gens(upr))
+    for var_pos in findall(!is_zero, ev)
       exp = ev[var_pos]
       shifted_var_pos = old_to_new_pos[var_pos]
 
@@ -1081,12 +1082,10 @@ function apply_action(dpre::DifferencePolyRingElem{T}, d::Vector{Int}) where {T}
       end
     end
 
-    vars_t = vars(term)
     ev = append!(exponent_vector(term, 1), fill(0, ngens(upr) - length(exponent_vector(term, 1))))
     new_exp_vec = fill(0, length(ev))
 
-    for var in vars_t
-      var_pos = findfirst(==(var), gens(upr))
+    for var_pos in findall(!is_zero, ev)
       shifted_var_pos = old_to_new_pos[var_pos]
 
       new_exp_vec[shifted_var_pos] = ev[var_pos]
@@ -1135,7 +1134,8 @@ nonzero constant, then the multiplicative identity of `parent(p)` is returned. I
 function leader(apre::ActionPolyRingElem)
   @req !is_zero(apre) "The zero polynomial has no leader"
   is_constant(apre) && return one(apre)
-  return maximum(vars(apre; sorted=false))
+  apr = parent(apre)
+  return apr(gen(base_ring(apr), first(__sorted_var_upoly_idxs(apre))))
 end
 
 ###############################################################################
@@ -1585,7 +1585,13 @@ function __set_is_perm_up_to_date!(dpre::Union{DifferencePolyRingElem, Different
 end
 
 function __set_perm_for_sort!(dpr::Union{DifferencePolyRing, DifferentialPolyRing})
-  dpr.permutation = sortperm(dpr.(gens(base_ring(dpr))); rev = true)
+  M = riquier_matrix(ranking(dpr))
+  jets = __utj(dpr)
+  # All values compared in __is_less_jet are bounded by maximum(abs, M) * (1 + maximal jet order),
+  # so Int arithmetic is safe if this bound fits into an Int
+  max_ord = maximum(jet_idx -> sum(jet_idx[2]), jets; init = 0)
+  M_sort = maximum(abs, M) * (1 + max_ord) <= typemax(Int) ? Matrix{Int}(M) : M
+  dpr.permutation = __sortperm_jets(M_sort, n_action_indeterminates(dpr), jets)
   __set_are_perms_up_to_date!(dpr, true)
   return dpr
 end
@@ -1625,6 +1631,30 @@ function __is_less_wrt_perm(a::AbstractVector{Int}, b::AbstractVector{Int}, perm
   return false
 end
 
+# Return the permutation that sorts `jets` decreasingly with respect to the Riquier matrix `M`.
+function __sortperm_jets(M::Union{ZZMatrix, Matrix{Int}}, m::Int, jets::Vector{Tuple{Int, Vector{Int}}})
+  return sortperm(jets; rev = true, lt = (a, b) -> __is_less_jet(M, m, a, b))
+end
+
+# Return `true` if the jet variable with index `jet_idx1` is smaller than the one with index `jet_idx2` with respect
+# to the Riquier matrix `M`, whose first `m` columns correspond to the action indeterminates.
+function __is_less_jet(M::Union{ZZMatrix, Matrix{Int}}, m::Int, jet_idx1::Tuple{Int, Vector{Int}}, jet_idx2::Tuple{Int, Vector{Int}})
+  i1, J1 = jet_idx1
+  i2, J2 = jet_idx2
+  for k in 1:size(M, 1)
+    val1 = M[k, i1]
+    for l in 1:length(J1)
+      val1 += M[k, m + l] * J1[l]
+    end
+    val2 = M[k, i2]
+    for l in 1:length(J2)
+      val2 += M[k, m + l] * J2[l]
+    end
+    val1 != val2 && return val1 < val2
+  end
+  return false
+end
+
 # =========================================
 # Setters for internal state (end)
 # =========================================
@@ -1635,6 +1665,14 @@ __jtv(apr::ActionPolyRing, jet_idx::Tuple{Int, Vector{Int}}) = apr(gen(base_ring
 # Return the position of the jet variable `var` in the generators of `base_ring(parent(var))`.
 # Reading the exponent vector is much cheaper than `var_index`, which is linear in the number of generators.
 __upoly_idx(var::ActionPolyRingElem) = findfirst(!is_zero, exponent_vector(data(var), 1))
+
+# Return the positions in `base_ring(parent(p))` of the jet variables occurring in `p`, sorted with respect to the ranking, leading with the largest one.
+function __sorted_var_upoly_idxs(apre::ActionPolyRingElem)
+  apr = parent(apre)
+  is_occurring = falses(ngens(base_ring(apr)))
+  is_occurring[var_indices(data(apre))] .= true
+  return filter(k -> is_occurring[k], __perm_for_sort(apr))
+end
 
 # Return the index `(i, jet)` of the jet variable `var`.
 # The returned jet vector is shared with the internal index maps and must not be mutated; copy it before modifying.
