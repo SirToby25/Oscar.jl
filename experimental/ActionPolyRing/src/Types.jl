@@ -75,7 +75,7 @@ abstract type ActionPolyRingElem{T} <: RingElem end
 #   __set_ranking!(R::MyActionPolyRing, ran::ActionPolyRingRanking)
 #   (R::MyActionPolyRing{T})(x::MyActionPolyRingElem{T}) -> x, after checking the parent of x
 #   __show_name(R::MyActionPolyRing) -> String
-#   __action_maps_show_name(R::MyActionPolyRing) -> String
+#   __action_maps_show_name(R::MyActionPolyRing) -> String (singular, e.g. "derivation")
 #
 # Element methods:
 #   MyActionPolyRingElem{T}(R::MyActionPolyRing{T}) -> zero element of R
