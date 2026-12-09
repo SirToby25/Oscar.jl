@@ -73,6 +73,8 @@ abstract type ActionPolyRingElem{T} <: RingElem end
 #   __increment_ranking_epoch!(R::MyActionPolyRing)
 #   __set_perm_for_sort!(R::MyActionPolyRing)
 #   (R::MyActionPolyRing{T})(x::MyActionPolyRingElem{T}) -> x, after checking the parent of x
+#   __show_name(R::MyActionPolyRing) -> String
+#   __action_maps_show_name(R::MyActionPolyRing) -> String
 #   set_ranking! assigns the field `ranking` of R directly.
 #
 # Element methods:
