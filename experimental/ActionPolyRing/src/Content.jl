@@ -301,7 +301,6 @@ end
 ### Union ###
 (apr::ActionPolyRing)() = elem_type(apr)(apr)
 (apr::ActionPolyRing)(upre::AbstractAlgebra.UniversalPolyRingElem) = elem_type(apr)(apr, upre)
-(apr::ActionPolyRing)(mpre::MPolyRingElem) = apr(base_ring(apr)(mpre))
 (apr::ActionPolyRing)(a::T) where {T<:RingElement} = apr(base_ring(apr)(a))
 
 ### Difference ###
@@ -1106,7 +1105,7 @@ function apply_action(dpre::DifferentialPolyRingElem{T}, d::Vector{Int}) where {
   @req len == n_action_maps(parent(dpre)) && all(>=(0), d) "Invalid vector of multiplicities"
   res = dpre
   for i in 1:len
-    for j in 1:d[i]
+    for _ in 1:d[i]
       res = apply_action(res, i)
     end
   end
@@ -1329,13 +1328,11 @@ function __permute_vals(S::ActionPolyRing, A::Vector{T}) where {T}
   perm = invperm(__perm_for_sort(S))
   n = nvars(S)
   m = length(A)
-  m > n && error("Too many values")
+  @req m <= n "Too many values"
   return vcat(A, [zero(T) for _ in 1:(n - m)])[perm]
 end
 
 # Full substitutions with zero padding
-evaluate(a::ActionPolyRingElem{T}, A::Vector{T}) where {T <: RingElement} = evaluate(data(a), __permute_vals(parent(a), A))
-
 @doc raw"""
     evaluate(a::ActionPolyRingElem{T}, vals::Vector{V}) where {T <: RingElement, V <: Ringelement}
 
@@ -1847,7 +1844,6 @@ end
 #
 ###############################################################################
 
-### Difference ###
 
 @doc raw"""
     parent(r::ActionPolyRingRanking)
@@ -1898,14 +1894,14 @@ __is_valid_partition(par::Vector{Vector{Int}}, m::Int) = all(par_elt -> length(p
 
 function __in_block_tie_breaking_matrix(partition::Vector{Vector{Int}})
   m = length(partition[1])
-  max_ones = maximum(count(isone, vec) for vec in partition)
+  max_ones = maximum(count(is_one, vec) for vec in partition)
   result = zero_matrix(ZZ, max_ones - 1, m)
   for vec in partition
     pos = 1
     ones_seen = 0
-    total_ones = count(isone, vec)
+    total_ones = count(is_one, vec)
     for j in 1:m
-      if isone(vec[j])
+      if is_one(vec[j])
         ones_seen += 1
         if ones_seen == total_ones
           break

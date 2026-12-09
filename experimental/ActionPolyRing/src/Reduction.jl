@@ -255,7 +255,7 @@ function autoreduce(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
   sort!(S, lt=is_ritt_less)
   A = PolyT[] # The "successively" built up autoreduced set
 
-  while !isempty(S)
+  while !is_empty(S)
     is_constant(S[1]) && return [S[1]]
 
     p = popfirst!(S)
@@ -271,7 +271,7 @@ function autoreduce(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
 
       # Reduce by coefficients in the base ring
       c_gcd = foldl(gcd, coefficients(p))
-      if !isone(c_gcd)
+      if !is_one(c_gcd)
         p = divexact(p, c_gcd)
       end
 
@@ -290,7 +290,7 @@ function autoreduce(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
     # Reinsert both p and all elements of A greater than p back into the working list S.
     if rank_dropped
       # inserting elts of A
-      while !isempty(A) && is_ritt_less(p, A[end])
+      while !is_empty(A) && is_ritt_less(p, A[end])
         q_popped = pop!(A)
         idx = searchsortedfirst(S, q_popped, lt=is_ritt_less)
         insert!(S, idx, q_popped)
@@ -316,20 +316,17 @@ end
 #
 ###############################################################################
 
-#=
-@doc raw"""
-    leader_shift_for_partial_reduction(p::ActionPolyRingElem, q::ActionPolyRingElem)
-
-Return the jet difference vector `k` such that `apply_action(q, k)` has the same leader
-as the highest-ranking unreduced jet variable in `p`. If `p` is already partially reduced
-with respect to `q`, return `nothing`. Note that the notion of an 'unreduced' jet variable
-depends on the type of `p` (and `q`):
-
-- If the inputs are of type `DifferentialPolyRingElem`, then the occurrence of the jet variable in
-  question is sufficient.
-- If the inputs are of type `DifferencePolyRingElem`, then the degree of `p` in this variable must be
-  greater or equal to the degree of `q` in its leader.
-"""=#
+#     leader_shift_for_partial_reduction(p::ActionPolyRingElem, q::ActionPolyRingElem)
+#
+# Return the jet difference vector `k` such that `apply_action(q, k)` has the same leader
+# as the highest-ranking unreduced jet variable in `p`. If `p` is already partially reduced
+# with respect to `q`, return `nothing`. Note that the notion of an 'unreduced' jet variable
+# depends on the type of `p` (and `q`):
+#
+# - If the inputs are of type `DifferentialPolyRingElem`, then the occurrence of the jet variable in
+#   question is sufficient.
+# - If the inputs are of type `DifferencePolyRingElem`, then the degree of `p` in this variable must be
+#   greater or equal to the degree of `q` in its leader.
 function __leader_shift_for_partial_reduction(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
   # parent checks are always performed before this method is called from an exported method
   @req !is_constant(q) "Cannot compute leader shift with respect to a constant polynomial"
