@@ -282,7 +282,6 @@ end
 #
 ###############################################################################
 
-### Difference ###
 function Base.show(io::IO, ::MIME"text/plain", ran::ActionPolyRingRanking)
   io = pretty(io)
   print(io, "Ranking of ", Lowercase(), parent(ran))
@@ -293,7 +292,7 @@ function Base.show(io::IO, ::MIME"text/plain", ran::ActionPolyRingRanking)
   print(io, Dedent())
   print(io, "\nand ordering of the indices defined by\n")
   print(io, Indent())
-  show(io, "text/plain", index_ordering_matrix(ran))
+  show(io, MIME"text/plain"(), index_ordering_matrix(ran))
   print(io, Dedent())
 end
 
