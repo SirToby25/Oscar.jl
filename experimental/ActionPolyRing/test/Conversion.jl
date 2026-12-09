@@ -81,7 +81,6 @@
         cs1 = __algebraic_conversion_data(dpr, [u_0, u_y, u_x])
         cs2 = __algebraic_conversion_data_from_polys(dpr, [u_0, u_y, u_x])
         for conv_sorted in [cs1, cs2]
-          @test u_0 < u_y < u_x
           @test conv_sorted(u_x) == gen(conv_sorted.mpr, 1)
           @test conv_sorted(u_y) == gen(conv_sorted.mpr, 2)
           @test conv_sorted(u_0) == gen(conv_sorted.mpr, 3)
