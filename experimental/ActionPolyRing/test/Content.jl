@@ -3,6 +3,7 @@
   __jtv = Oscar.__jtv
   __jtu_idx = Oscar.__jtu_idx
   __vtj = Oscar.__vtj
+  __utj = Oscar.__utj
   __are_perms_up_to_date = Oscar.__are_perms_up_to_date
   __perm_for_sort = Oscar.__perm_for_sort
   __perm_for_sort_poly = Oscar.__perm_for_sort_poly
@@ -106,7 +107,7 @@
           @test data(u2) === u2.p
           @test data(u3) === u3.p
           @test base_ring(dpr) === dpr.upoly_ring
-          @test __jtv(dpr) === dpr.jet_to_var
+          @test __utj(dpr) === dpr.upoly_idx_to_jet
           @test __jtu_idx(dpr) === dpr.jet_to_upoly_idx
           @test __are_perms_up_to_date(dpr) === dpr.are_perms_up_to_date
           @test __perm_for_sort(dpr) === dpr.permutation
@@ -122,28 +123,28 @@
           @test parent(u3p) === upr
           @test gens(upr) == [u1p, u2p, u3p]
 
-          #Dictionaries
+          #Index maps between jets and positions in upoly_ring
           jtu = __jtu_idx(dpr)
-          jtv = __jtv(dpr)
-          vtj = __vtj(dpr)
-          for key in keys(jtv)
-            @test vtj[jtv[key]] === key
+          utj = __utj(dpr)
+          for key in keys(jtu)
+            @test utj[jtu[key]] === key
+            @test __vtj(__jtv(dpr, key)) === key
           end
-          for key in keys(vtj)
-            @test jtv[vtj[key]] === key
+          for k in 1:length(utj)
+            @test jtu[utj[k]] == k
           end
-          @test Set(keys(jtv)) == Set([(1, [0,0,0]), (2, [0,0,0]), (3, [0,0,0])])
-          @test Set(keys(vtj)) == Set([u1, u2, u3])
-          @test keys(jtu) == keys(jtv)
+          @test utj == [(1, [0, 0, 0]), (2, [0, 0, 0]), (3, [0, 0, 0])]
+          @test Set(__jtv(dpr, key) for key in keys(jtu)) == Set([u1, u2, u3])
+          @test length(jtu) == length(utj)
           @test jtu[(1, [0,0,0])] == 1 && jtu[(2, [0,0,0])] == 2 && jtu[(3, [0,0,0])] == 3
 
-          @test u1 == jtv[(1, [0,0,0])]
-          @test u2 == jtv[(2, [0,0,0])]
-          @test u3 == jtv[(3, [0,0,0])]
+          @test u1 == __jtv(dpr, (1, [0, 0, 0]))
+          @test u2 == __jtv(dpr, (2, [0, 0, 0]))
+          @test u3 == __jtv(dpr, (3, [0, 0, 0]))
 
-          @test u1 !== jtv[(1, [0,0,0])]
-          @test u2 !== jtv[(2, [0,0,0])]
-          @test u3 !== jtv[(3, [0,0,0])]
+          @test u1 !== __jtv(dpr, (1, [0, 0, 0]))
+          @test u2 !== __jtv(dpr, (2, [0, 0, 0]))
+          @test u3 !== __jtv(dpr, (3, [0, 0, 0]))
 
           #Permutations
           @test __perm_for_sort_poly(u1) == [1]
@@ -261,7 +262,7 @@
 
           for i in 1:ngens(dpr)
             @test gen(dpr, i) == gens(dpr)[i]
-            @test __jtv(dpr)[__vtj(dpr)[gen(dpr, i)]] !== gen(dpr, i)
+            @test __jtv(dpr, __vtj(gen(dpr, i))) == gen(dpr, i)
             Rtmp = polynomial_ring(ZZ; cached = false)[1]
             @test to_univariate(Rtmp, gen(dpr, i)) == gen(Rtmp)
             @test to_univariate(gen(dpr, i)) isa ZZPolyRingElem
@@ -275,20 +276,21 @@
             upr = base_ring(dpr)
             @test all(var -> parent(data(var)) === upr, gens(dpr))
 
-            #Dictionaries
+            #Index maps between jets and positions in upoly_ring
             jtu = __jtu_idx(dpr)
-            jtv = __jtv(dpr)
-            vtj = __vtj(dpr)
+            utj = __utj(dpr)
 
-            for key in keys(jtv)
-              @test vtj[jtv[key]] === key
+            for key in keys(jtu)
+              @test utj[jtu[key]] === key
+              @test __vtj(__jtv(dpr, key)) === key
             end
-            for key in keys(vtj)
-              @test jtv[vtj[key]] === key
+            for k in 1:length(utj)
+              @test jtu[utj[k]] == k
             end
-            @test Set(keys(jtv)) == Set([(1, [0,0,0]), (2, [0,0,0]), (3, [0,0,0]), (1, [0,1,0]), (1, [1,0,0]), (2, [1,0,0]), (3,[1,1,1])])
-            @test Set(keys(vtj)) == Set([u1, u2, u3, u1_010, u1_100, u2_100, u3_111])
-            @test keys(jtu) == keys(jtv)
+            # New jet variables are appended to upoly_ring, independently of the ranking
+            @test utj == [(1, [0, 0, 0]), (2, [0, 0, 0]), (3, [0, 0, 0]), (1, [1, 0, 0]), (1, [0, 1, 0]), (2, [1, 0, 0]), (3, [1, 1, 1])]
+            @test Set(__jtv(dpr, key) for key in keys(jtu)) == Set([u1, u2, u3, u1_010, u1_100, u2_100, u3_111])
+            @test length(jtu) == length(utj)
             @test jtu[(1, [0,0,0])] == 1 && jtu[(2, [0,0,0])] == 2 && jtu[(3, [0,0,0])] == 3 && jtu[(1, [0,1,0])] == 5 && jtu[(1, [1,0,0])] == 4 && jtu[(2, [1,0,0])] == 6 && jtu[(3, [1,1,1])] == 7
 
           end
@@ -526,7 +528,7 @@
 
           for i in 1:ngens(dpr)
             @test gen(dpr, i) == gens(dpr)[i]
-            @test __jtv(dpr)[__vtj(dpr)[gen(dpr, i)]] !== gen(dpr, i)
+            @test __jtv(dpr, __vtj(gen(dpr, i))) == gen(dpr, i)
             Rtmp = polynomial_ring(ZZ; cached = false)[1]
             @test to_univariate(Rtmp, gen(dpr, i)) == gen(Rtmp)
             @test to_univariate(gen(dpr, i)) isa ZZPolyRingElem
@@ -540,20 +542,21 @@
             upr = base_ring(dpr)
             @test all(var -> parent(data(var)) === upr, gens(dpr))
 
-            #Dictionaries
+            #Index maps between jets and positions in upoly_ring
             jtu = __jtu_idx(dpr)
-            jtv = __jtv(dpr)
-            vtj = __vtj(dpr)
+            utj = __utj(dpr)
 
-            for key in keys(jtv)
-              @test vtj[jtv[key]] === key
+            for key in keys(jtu)
+              @test utj[jtu[key]] === key
+              @test __vtj(__jtv(dpr, key)) === key
             end
-            for key in keys(vtj)
-              @test jtv[vtj[key]] === key
+            for k in 1:length(utj)
+              @test jtu[utj[k]] == k
             end
-            @test Set(keys(jtv)) == Set([(1, [0,0,0]), (2, [0,0,0]), (3, [0,0,0]), (1, [0,1,0]), (1, [1,0,0]), (2, [1,0,0]), (3,[1,1,1])])
-            @test Set(keys(vtj)) == Set([u1, u2, u3, u1_010, u1_100, u2_100, u3_111])
-            @test keys(jtu) == keys(jtv)
+            # New jet variables are appended to upoly_ring, independently of the ranking
+            @test utj == [(1, [0, 0, 0]), (2, [0, 0, 0]), (3, [0, 0, 0]), (1, [1, 0, 0]), (1, [0, 1, 0]), (2, [1, 0, 0]), (3, [1, 1, 1])]
+            @test Set(__jtv(dpr, key) for key in keys(jtu)) == Set([u1, u2, u3, u1_010, u1_100, u2_100, u3_111])
+            @test length(jtu) == length(utj)
             @test jtu[(1, [0,0,0])] == 1 && jtu[(2, [0,0,0])] == 2 && jtu[(3, [0,0,0])] == 3 && jtu[(1, [0,1,0])] == 5 && jtu[(1, [1,0,0])] == 4 && jtu[(2, [1,0,0])] == 6 && jtu[(3, [1,1,1])] == 7
 
           end
