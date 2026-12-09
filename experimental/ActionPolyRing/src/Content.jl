@@ -507,7 +507,7 @@ total_degree(apre::ActionPolyRingElem) = total_degree(data(apre))
     degree(p::ActionPolyRingElem, i::Int, jet::Vector{Int}) -> Int
 
 Return the degree of the polynomial `p` in the jet variable specified by `i` and `jet`. If this jet variable
-is valid but still untracked, return $0$.
+is valid but still untracked, return $0$. If `p` is zero, return $-1$.
 
 This method allows all versions described in [Specifying jet variables](@ref specifying_jet_variables); see the online documentation.
 """
@@ -536,7 +536,7 @@ degree(apre::ActionPolyRingElem, jet_idx::Tuple{Int, Vector{Int}}) = degree(apre
 @doc raw"""
     degree(p::ActionPolyRingElem, i::Int)
 
-Return the degree of the polynomial `p` in the, among the currently tracked jet variables, 'i'-th largest one.
+Return the degree of the polynomial `p` in the `i`-th largest of the currently tracked jet variables.
 The index of the jet variable may also be passed as a tuple. Alternatively, the jet variable may be passed right
 away instead of its index.
 """
@@ -780,7 +780,7 @@ end
 Return the leading term of the polynomial `p` with respect to the ranking of the action polynomial ring containing it.
 """
 function leading_term(apre::ActionPolyRingElem)
-  @req length(apre) > 0 "The zero polynomial has no a leading term"
+  @req length(apre) > 0 "The zero polynomial has no leading term"
   return term(apre, 1)
 end
 
@@ -788,7 +788,7 @@ end
     trailing_coefficient(p::ActionPolyRingElem{T}) -> T
 
 Return the trailing coefficient of the polynomial `p`, i.e. the coefficient of the last (with respect to the ranking
-of the action polynomial ring containing it) nonzero term, or zero if the polynomial is zero.
+of the action polynomial ring containing it) nonzero term. An exception is raised if `p` is zero.
 """
 function trailing_coefficient(apre::ActionPolyRingElem{T}) where {T}
   len = length(apre)
@@ -810,7 +810,7 @@ end
 @doc raw"""
     trailing_term(p::ActionPolyRingElem)
 
-Return the leading term of the polynomial `p` with respect to the ranking of the action polynomial ring containing it.
+Return the trailing term of the polynomial `p` with respect to the ranking of the action polynomial ring containing it.
 """
 function trailing_term(apre::ActionPolyRingElem)
   len = length(apre)
@@ -821,7 +821,8 @@ end
 @doc raw"""
     tail(p::ActionPolyRingElem)
 
-Return the tail of `p`, i.e. `p`, i.e. return `p` without its leading term with respect to the ranking of the action polynomial ring containing it.
+Return the tail of `p`, i.e. `p` without its leading term with respect to the ranking of the action polynomial ring containing it.
+An exception is raised if `p` is zero.
 """
 tail(apre::ActionPolyRingElem) = apre - leading_term(apre)
 
@@ -832,7 +833,7 @@ function derivative(apre::ActionPolyRingElem{T}, var::ActionPolyRingElem{T}) whe
 end
 
 @doc raw"""
-    derivative(p::ActionPolyRing, i::Int, jet::Vector{Int})
+    derivative(p::ActionPolyRingElem, i::Int, jet::Vector{Int})
 
 Return the derivative of `p` with respect to the jet variable specified by `i` and `jet`.
 
@@ -1334,7 +1335,7 @@ end
 
 # Full substitutions with zero padding
 @doc raw"""
-    evaluate(a::ActionPolyRingElem{T}, vals::Vector{V}) where {T <: RingElement, V <: Ringelement}
+    evaluate(a::ActionPolyRingElem{T}, vals::Vector{V}) where {T <: RingElement, V <: RingElement}
 
 Evaluate the polynomial expression by substituting in the supplied values in the array `vals` for each of the
 tracked jet variables. The evaluation will succeed if multiplication is defined between elements of the
@@ -1349,7 +1350,7 @@ evaluate(a::ActionPolyRingElem{T}, vals::Vector{V}) where {T <: RingElement, V <
 
 # Partial substitutions
 @doc raw"""
-    evaluate(a::ActionPolyRingElem{T}, vars::Vector{Int}, vals::Vector{V}) where {T <: RingElement, V <: Ringelement}
+    evaluate(a::ActionPolyRingElem{T}, vars::Vector{Int}, vals::Vector{V}) where {T <: RingElement, V <: RingElement}
 
 Evaluate the polynomial expression by substituting in the supplied values in the array `vals` for
 the corresponding jet variables specified by the indices given by the array `vars`; see
@@ -1363,7 +1364,7 @@ function evaluate(a::ActionPolyRingElem{T}, vars::Vector{Int}, vals::Vector{V}) 
 end
 
 @doc raw"""
-    evaluate(a::ActionPolyRingElem, vars::Vector{ActionPolyRingElem}, vals::Vector{V}) where {V <: Ringelement}
+    evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement}
 
 Evaluate the polynomial expression by substituting in the supplied values in the array `vals` for
 the corresponding jet variables from the vector `vars`; see
@@ -1726,7 +1727,7 @@ ranking(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.ranking
 This method configures the ranking of the action polynomial ring `A`, using an ordered partition of the action indeterminates and a monomial ordering on the indices. The ranking can be specified either by choosing predefined naming options or by explicitly providing a custom configuration.
 
 # Keyword Arguments
-- `partition_name`: Determines the partition of the action indeterminates of `dpr`. Supported values are:
+- `partition_name`: Determines the partition of the action indeterminates of `A`. Supported values are:
   - `:top`: groups all action indeterminates into a single block,
   - `:pot`: separates each action indeterminate into its own block,
   - `:default`: uses `:top` unless a custom partition is specified.

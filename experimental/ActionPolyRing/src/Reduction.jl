@@ -383,9 +383,10 @@ is_partially_reduced(p::PolyT, S::Vector{PolyT}) where {PolyT <: ActionPolyRingE
 @doc raw"""
     is_reduced(p::ActionPolyRingElem, q::ActionPolyRingElem)
 
-Return `true` if the polynomial `p` is fully reduced with respect to the non-constant
-polynomial `q`. This means `p` is partially reduced with respect to `q`, and the degree
-of `p` in the leader of `q` is strictly less than the degree of `q` in its leader.
+Return `true` if the polynomial `p` is fully reduced with respect to the nonzero
+polynomial `q`. For non-constant `q`, this means `p` is partially reduced with respect to `q`, and the degree
+of `p` in the leader of `q` is strictly less than the degree of `q` in its leader. If `q` is constant,
+only the zero polynomial is reduced with respect to `q`.
 """
 function is_reduced(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
   check_parent(p, q)
@@ -458,10 +459,10 @@ __reduce_with_factors(p::P, S::Vector{P}) where {P <: Union{MPolyRingElem, Actio
 # a differential system (represented by vectors of ActionPolyRingElems) uses the Thomas decomposition of
 # an algebraic system (represented by vectors of MPolyRingElems) as a subroutine. Thus, we need many
 # subroutines that work for both polynomial types. These methods get the prefix '__core_'. Of course, a
-# lot of these methods are of interest in their own.
+# lot of these methods are of interest in their own right.
 
-# Note, that all of the following methods do not mutate their inputs as the subroutine __core_pseudorem deepcopies
-# its first argument and __univariate_leading_coefficient deepcopies the second argument.
+# Note that all of the following methods do not mutate their inputs as the subroutine __core_pseudorem deepcopies
+# its first argument.
 function __core_pseudorem(p::P, q::P, v::P, track_factors::Bool) where {P <: Union{MPolyRingElem, ActionPolyRingElem}}
   deg_q = degree(q, v)
   deg_q < 0 && throw(DivideError())

@@ -100,9 +100,9 @@ Base.:(==)(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem} = parent(p) =
 @doc raw"""
     isless(var1::ActionPolyRingElem, var2::ActionPolyRingElem) -> Bool
 
-Return `true`, if `var1` is less than `var2` with respect to the Riquier ranking on
+Return `true` if `var1` is less than `var2` with respect to the Riquier ranking on
 the action polynomial ring that contains the jet variables `var1` and `var2`. For comparing
-of action polynomials with respect to Ritt ordering, use [`is_ritt_less`](@ref is_ritt_less).
+action polynomials with respect to Ritt ordering, use [`is_ritt_less`](@ref is_ritt_less).
 """
 function Base.isless(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
   check_parent(p, q)

@@ -1,6 +1,6 @@
 # [Action polynomial rings](@id actionpolyring)
 
-In Oscar we provide the action polynomial interface via the abstract types `ActionPolyRing{T} <: Ring`
+In OSCAR we provide the action polynomial interface via the abstract types `ActionPolyRing{T} <: Ring`
 and `ActionPolyRingElem{T} <: RingElem`. The type parameter `T` is the element type of the coefficient
 ring. All concrete subtypes use the functionality of [universal polynomials](@ref "Universal polynomial ring")
 from the AbstractAlgebra package for polynomial arithmetic, as well as maintaining variables and adding
@@ -10,12 +10,12 @@ See [difference polynomial rings](@ref differencepolyring)
 and [differential polynomial rings](@ref differentialpolyring) for their unique functionality.
 
 Each action polynomial ring maintains a sorted list of currently tracked jet variables,
-that can be accessed and extended by a number of methods, see, e.g. the section [Element Constructors](@ref element_constructors_apr).
+that can be accessed and extended by a number of methods, see, e.g., the section [Element Constructors](@ref element_constructors_apr).
 The jet variables are sorted with respect to a user-defined [ranking](@ref actionpolyranking).
 
 !!! note "Tracked jet variables"
     The set of valid jet variables of an action polynomial ring depends only on the integers ``m`` and
-    ``n`` and are thus known at the time of construction. For reasons of efficiency, we keep the list of
+    ``n`` and is thus known at the time of construction. For reasons of efficiency, we keep the list of
     tracked jet variables as short as possible and track jet variables only if necessary. The list of
     currently tracked jet variables is obtained using
     [`gens`](@ref gens(apr::ActionPolyRing)).
@@ -81,7 +81,7 @@ vars(p::ActionPolyRingElem)
 leader(p::ActionPolyRingElem)
 ```
 
-We also provide the usual `ngens` and `nvars` methods that respectively return the number of currently tracked jet variables. Finally,
+We also provide the usual `ngens` and `nvars` methods that both return the number of currently tracked jet variables. Finally,
 we provide the `getindex` method below to allow for fast access to jet variables from existing ones.
 
 ```@docs
