@@ -40,3 +40,9 @@ apply_action(p::DifferentialPolyRingElem, d::Vector{Int})
     After calling one of these methods, all jet variables that arise within their computation will
     be tracked afterwards.
 
+## Separant
+
+```@docs
+separant(p::DifferentialPolyRingElem)
+```
+
