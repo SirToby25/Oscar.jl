@@ -133,21 +133,20 @@ end
 #
 ###############################################################################
 
-### Difference ###
 function zero!(a::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = zero!(a.p)
+  a.p = zero!(data(a))
   __set_is_perm_up_to_date!(a, false)
   return a
 end
 
 function one!(a::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  a.p = one!(a.p)
+  a.p = one!(data(a))
   __set_is_perm_up_to_date!(a, false)
   return a
 end
 
 function neg!(z::PolyT, a::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}
-  z.p = neg!(z.p, a.p)
+  z.p = neg!(data(z), data(a))
   __set_is_perm_up_to_date!(z, false)
   return z
 end
