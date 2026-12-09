@@ -24,6 +24,10 @@
 
         @test pseudorem(p1, q1) == u^4 + u
         quot1, rem1 = pseudodivrem(p1, q1)
+        # Constant divisors from another ring are rejected
+        dpr_other = differential_polynomial_ring(QQ, :u, 2)[1]
+        @test_throws ErrorException pseudorem(p1, dpr_other(3))
+        @test_throws ErrorException pseudodivrem(p1, dpr_other(3))
         @test quot1 == u_x + u^2
         @test rem1 == u^4 + u
 
