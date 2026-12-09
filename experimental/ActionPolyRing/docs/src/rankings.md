@@ -13,6 +13,10 @@ Consider two elements ``x_1 = (i_1, J_1), x_2 = (i_2, J_2) \in X``. Then ``x_1 <
 2. ``i_1`` and ``i_2`` are in the same block and ``J_1 < J_2`` with respect to the total ordering on ``\mathbb{N}_0^n``.
 3. ``i_1`` and ``i_2`` are in the same block, ``J_1 = J_2`` and ``i_1 > i_2``.
 
+Jet variables can be compared with respect to the ranking of their action polynomial ring using `<`, `>` and `is_less`,
+and sorted with `sort`. Comparing polynomials which are not jet variables raises an error; for comparing action polynomials
+(with respect to the Ritt ordering associated to the chosen ranking) use `is_ritt_less` instead.
+
 ---
 
 Each action polynomial ring has an internal field `ranking`, which can be modified using the [`set_ranking!`](@ref) method.
