@@ -15,7 +15,11 @@ Consider two elements ``x_1 = (i_1, J_1), x_2 = (i_2, J_2) \in X``. Then ``x_1 <
 
 Jet variables can be compared with respect to the ranking of their action polynomial ring using `<`, `>` and `is_less`,
 and sorted with `sort`. Comparing polynomials which are not jet variables raises an error; for comparing action polynomials
-(with respect to the Ritt ordering associated to the chosen ranking) use `is_ritt_less` instead.
+(with respect to the Ritt ordering associated to the chosen ranking) use [`is_ritt_less`](@ref) instead.
+
+```@docs
+is_ritt_less(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
+```
 
 ---
 
