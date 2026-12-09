@@ -52,7 +52,7 @@ function pseudorem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <:
   @req deg_q > 0 "Cannot pseudo-divide by a polynomial with degree 0 in the specified division variable"
 
   # positive degree ensures existence of the key
-  return pseudorem(p, q, __jtv(parent(q))[(i, jet)])
+  return pseudorem(p, q, __jtv(parent(q), (i, jet)))
 end
 
 pseudorem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: ActionPolyRingElem} = pseudorem(p, q, jet_idx...)
@@ -124,7 +124,7 @@ function pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT
   @req deg_q > 0 "Cannot pseudo-divide by a polynomial with degree 0 in the specified division variable"
 
   # positive degree ensures existence of the key
-  return pseudodivrem(p, q, __jtv(parent(q))[(i, jet)])
+  return pseudodivrem(p, q, __jtv(parent(q), (i, jet)))
 end
 
 pseudodivrem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: ActionPolyRingElem} = pseudodivrem(p, q, jet_idx...)
@@ -333,12 +333,11 @@ function __leader_shift_for_partial_reduction(p::PolyT, q::PolyT) where {PolyT <
   @req !is_constant(q) "Cannot compute leader shift with respect to a constant polynomial"
   is_constant(p) && return nothing
 
-  apr = parent(q)
   ld_q = leader(q)
-  ld_i, ld_idx = __vtj(apr)[ld_q]
+  ld_i, ld_idx = __vtj(ld_q)
 
   for var in vars(p)
-    var_i, var_idx = __vtj(apr)[var]
+    var_i, var_idx = __vtj(var)
 
     if var_i == ld_i
       is_derivative = true

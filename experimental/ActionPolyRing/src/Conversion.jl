@@ -61,11 +61,8 @@ function __algebraic_conversion_data(apr::ActionPolyRing{T}, jet_vars::AbstractV
   fwd_images = fill(zero(S), ngens(R))
   bwd_images = fill(zero(R), n)
 
-  jtu = __jtu_idx(apr)
-  vtj = __vtj(apr)
-
   for (i, v) in enumerate(jet_vars)
-    raw_idx = jtu[vtj[v]]
+    raw_idx = __upoly_idx(v)
     fwd_images[raw_idx] = S_vars[i]
     bwd_images[i] = gen(R, raw_idx)
   end
