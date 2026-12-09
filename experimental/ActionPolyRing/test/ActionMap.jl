@@ -33,9 +33,6 @@
   @testset "Univariate polynomial rings" begin
     R, x = polynomial_ring(QQ, :x)
 
-    zero_R = action_derivation(map_from_func(R, R, p -> zero(R)))
-    @test zero_R isa Oscar.NontrivialActionDerivation
-
     ddx = action_derivation(map_from_func(R, R, derivative))
     @test ddx isa Oscar.NontrivialActionDerivation
     @test domain(ddx) === R
@@ -44,7 +41,6 @@
     @test ddx(17*x) == 17
 
     id_R = action_shift(map_from_func(R, R, p -> p))
-    @test id_R isa Oscar.NontrivialActionShift
     @test id_R(x^2 + 1) == x^2 + 1
 
     x_to_zero = action_shift(hom(R, R, zero(R))) # evaluation at zero

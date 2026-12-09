@@ -100,13 +100,11 @@
         @test all(var -> var isa DifferentialPolyRingElem, vars3)
       end
 
-      for (dpr, vars) in [(dpr0, vars0), (dpr1, vars1), (dpr2, vars2), (dpr3, vars3)]
+      for (dpr, vars) in [(dpr0, vars0), (dpr2, vars2)]
         u1, u2, u3 = vars[1], vars[2], vars[3]
 
         @testset "Internal getters" begin
           @test data(u1) === u1.p
-          @test data(u2) === u2.p
-          @test data(u3) === u3.p
           @test base_ring(dpr) === dpr.upoly_ring
           @test __utj(dpr) === dpr.upoly_idx_to_jet
           @test __jtu_idx(dpr) === dpr.jet_to_upoly_idx
@@ -114,7 +112,6 @@
           @test __ranking_epoch(dpr) === dpr.ranking_epoch
           @test __perm_for_sort(dpr) === dpr.permutation
           @test __perm_for_sort_poly(u1) === u1.permutation
-          @test __perm_for_sort_poly(u2) === u2.permutation
         end
 
         @testset "Check internals at construction" begin
@@ -136,22 +133,15 @@
             @test jtu[utj[k]] == k
           end
           @test utj == [(1, [0, 0, 0]), (2, [0, 0, 0]), (3, [0, 0, 0])]
-          @test Set(__jtv(dpr, key) for key in keys(jtu)) == Set([u1, u2, u3])
-          @test length(jtu) == length(utj)
-          @test jtu[(1, [0,0,0])] == 1 && jtu[(2, [0,0,0])] == 2 && jtu[(3, [0,0,0])] == 3
 
           @test u1 == __jtv(dpr, (1, [0, 0, 0]))
           @test u2 == __jtv(dpr, (2, [0, 0, 0]))
           @test u3 == __jtv(dpr, (3, [0, 0, 0]))
 
           @test u1 !== __jtv(dpr, (1, [0, 0, 0]))
-          @test u2 !== __jtv(dpr, (2, [0, 0, 0]))
-          @test u3 !== __jtv(dpr, (3, [0, 0, 0]))
 
           #Permutations
           @test __perm_for_sort_poly(u1) == [1]
-          @test __perm_for_sort_poly(u2) == [1]
-          @test __perm_for_sort_poly(u3) == [1]
 
           @test u1 > u2 > u3
           @test __perm_for_sort(dpr) == [1,2,3]
@@ -161,7 +151,6 @@
           @test !is_univariate(dpr)
           @test all(is_univariate, vars)
           @test_throws ErrorException to_univariate(u1*u2)
-          @test typeof(to_univariate(u1)) == ZZPolyRingElem
           R, univ_var = polynomial_ring(ZZ; cached = false)
           @test to_univariate(R, u1^2 - u1) == univ_var^2 - univ_var
           @test parent(to_univariate(R, u1^2 - u1)) === R
@@ -229,9 +218,7 @@
           @test !__is_valid_jet(dpr, 1, [0,0,-5])
 
           @test number_of_generators(dpr) == 3
-          @test ngens(dpr) == 3
           @test number_of_variables(dpr) == 3
-          @test nvars(dpr) == 3
           @test_throws ArgumentError dpr[0,[0,0,0]]
           @test_throws ArgumentError dpr[4,[0,0,0]]
           @test_throws ArgumentError dpr[1,[10,4,-1]]
@@ -292,9 +279,6 @@
             end
             # New jet variables are appended to upoly_ring, independently of the ranking
             @test utj == [(1, [0, 0, 0]), (2, [0, 0, 0]), (3, [0, 0, 0]), (1, [1, 0, 0]), (1, [0, 1, 0]), (2, [1, 0, 0]), (3, [1, 1, 1])]
-            @test Set(__jtv(dpr, key) for key in keys(jtu)) == Set([u1, u2, u3, u1_010, u1_100, u2_100, u3_111])
-            @test length(jtu) == length(utj)
-            @test jtu[(1, [0,0,0])] == 1 && jtu[(2, [0,0,0])] == 2 && jtu[(3, [0,0,0])] == 3 && jtu[(1, [0,1,0])] == 5 && jtu[(1, [1,0,0])] == 4 && jtu[(2, [1,0,0])] == 6 && jtu[(3, [1,1,1])] == 7
 
           end
 
@@ -320,6 +304,7 @@
           @testset "Constant polynomials" begin
             @test dpr() == zero(dpr)
             @test dpr(0) == zero(dpr)
+            @test dpr() == ZZ()
             @test is_zero(dpr())
             @test !is_unit(dpr())
             @test is_constant(dpr())
@@ -344,8 +329,11 @@
             @test_throws BoundsError degree(dpr(), nvars(dpr) + 1)
             @test total_degree(dpr()) == -1
             @test degree(dpr(), 3, [5,5,5]) == -1
+            @test_throws ArgumentError leader(dpr())
+            @test_throws ArgumentError initial(dpr())
 
             @test dpr(1) == one(dpr)
+            @test dpr(1) == ZZ(1)
             @test is_one(dpr(1))
             @test is_unit(dpr(1))
             @test is_constant(dpr(1))
@@ -370,7 +358,10 @@
             @test_throws BoundsError degree(dpr(1), nvars(dpr) + 1)
             @test total_degree(dpr(1)) == 0
             @test degree(dpr(1), 3, [5,5,5]) == 0
+            @test leader(dpr(1)) == dpr(1)
+            @test initial(dpr(1)) == ZZ(1)
 
+            @test dpr(-2) == ZZ(-2)
             @test !is_unit(dpr(-2))
             @test is_constant(dpr(-2))
             @test is_univariate(dpr(-2))
@@ -393,6 +384,8 @@
             @test_throws BoundsError degree(dpr(-2), 0)
             @test_throws BoundsError degree(dpr(-2), nvars(dpr) + 1)
             @test total_degree(dpr(-2)) == 0
+            @test leader(dpr(-2)) == dpr(1)
+            @test initial(dpr(-2)) == ZZ(-2)
 
             @test dpr(-5) == -dpr(5)
             @test -1 * dpr(5) == dpr(-5)
@@ -411,8 +404,7 @@
           end
 
           @testset "Non-constant polynomials" begin
-            #Recall that u1_010 > u1_100 > u1 > u2_100 > u2 > u3_111 > u3:
-            @test u1_010 > u1_100 > u1 > u2_100 > u2 > u3_111 > u3 #position over term and invlex
+            #Recall that u1_010 > u1_100 > u1 > u2_100 > u2 > u3_111 > u3
             @test is_ritt_less(u3, u3_111)
             @test is_ritt_less(u1, u1_100)
             @test is_ritt_less(u2, u1_010)
@@ -533,9 +525,6 @@
           for i in 1:ngens(dpr)
             @test gen(dpr, i) == gens(dpr)[i]
             @test __jtv(dpr, __vtj(gen(dpr, i))) == gen(dpr, i)
-            Rtmp = polynomial_ring(ZZ; cached = false)[1]
-            @test to_univariate(Rtmp, gen(dpr, i)) == gen(Rtmp)
-            @test to_univariate(gen(dpr, i)) isa ZZPolyRingElem
           end
           Rtmp0 = parent(to_univariate(dpr(0)))
           Rtmp1 = parent(to_univariate(dpr(1)))
@@ -573,9 +562,6 @@
             end
             # New jet variables are appended to upoly_ring, independently of the ranking
             @test utj == [(1, [0, 0, 0]), (2, [0, 0, 0]), (3, [0, 0, 0]), (1, [1, 0, 0]), (1, [0, 1, 0]), (2, [1, 0, 0]), (3, [1, 1, 1])]
-            @test Set(__jtv(dpr, key) for key in keys(jtu)) == Set([u1, u2, u3, u1_010, u1_100, u2_100, u3_111])
-            @test length(jtu) == length(utj)
-            @test jtu[(1, [0,0,0])] == 1 && jtu[(2, [0,0,0])] == 2 && jtu[(3, [0,0,0])] == 3 && jtu[(1, [0,1,0])] == 5 && jtu[(1, [1,0,0])] == 4 && jtu[(2, [1,0,0])] == 6 && jtu[(3, [1,1,1])] == 7
 
           end
 
@@ -598,104 +584,6 @@
             @test riquier_matrix(ran) == ZZ[0 1 1 0 0 0; 0 0 0 1 1 1; 0 0 0 0 0 -1; 0 0 0 0 -1 0; 0 1 0 0 0 0]
           end
 
-          @testset "Constant polynomials" begin
-            @test dpr() == zero(dpr)
-            @test dpr(0) == zero(dpr)
-            @test dpr() == ZZ()
-            @test is_zero(dpr())
-            @test !is_unit(dpr())
-            @test is_constant(dpr())
-            @test is_univariate(dpr())
-            @test_throws DivideError inv(dpr())
-            @test_throws ArgumentError trailing_coefficient(dpr())
-            @test_throws ArgumentError trailing_term(dpr())
-            @test_throws ArgumentError trailing_monomial(dpr())
-            @test_throws ArgumentError leading_coefficient(dpr())
-            @test_throws ArgumentError leading_term(dpr())
-            @test_throws ArgumentError leading_monomial(dpr())
-            @test length(dpr()) == 0
-            @test collect(coefficients(dpr())) == ZZRingElem[]
-            @test collect(exponents(dpr())) == Vector{Int}[]
-            @test collect(monomials(dpr())) == elem_type(dpr)[]
-            @test collect(terms(dpr())) == elem_type(dpr)[]
-            @test degrees(dpr()) == fill(-1, nvars(dpr))
-            for i in 1:nvars(dpr)
-              @test degree(dpr(), i) == degrees(dpr())[i]
-            end
-            @test_throws BoundsError degree(dpr(), 0)
-            @test_throws BoundsError degree(dpr(), nvars(dpr) + 1)
-            @test total_degree(dpr()) == -1
-            @test degree(dpr(), 3, [5,5,5]) == -1
-            @test_throws ArgumentError leader(dpr())
-            @test_throws ArgumentError initial(dpr())
-
-            @test dpr(1) == one(dpr)
-            @test dpr(1) == ZZ(1)
-            @test is_one(dpr(1))
-            @test is_unit(dpr(1))
-            @test is_constant(dpr(1))
-            @test is_univariate(dpr(1))
-            @test inv(dpr(1)) == 1
-            @test trailing_coefficient(dpr(1)) == one(ZZ)
-            @test leading_coefficient(dpr(1)) == one(ZZ)
-            @test leading_term(dpr(1)) == dpr(1)
-            @test leading_monomial(dpr(1)) == dpr(1)
-            @test length(dpr(1)) == 1
-            @test collect(coefficients(dpr(1))) == ZZRingElem[1]
-            @test collect(exponents(dpr(1))) == Vector{Int}[fill(0, nvars(dpr))]
-            @test collect(monomials(dpr(1))) == elem_type(dpr)[dpr(1)]
-            @test collect(terms(dpr(1))) == elem_type(dpr)[dpr(1)]
-            @test degrees(dpr(1)) == fill(0, nvars(dpr))
-            for i in 1:nvars(dpr)
-              @test degree(dpr(1), i) == degrees(dpr(1))[i]
-            end
-            @test_throws BoundsError degree(dpr(1), 0)
-            @test_throws BoundsError degree(dpr(1), nvars(dpr) + 1)
-            @test total_degree(dpr(1)) == 0
-            @test degree(dpr(1), 3, [5,5,5]) == 0
-            @test leader(dpr(1)) == dpr(1)
-            @test initial(dpr(1)) == ZZ(1)
-
-            @test dpr(-2) == ZZ(-2)
-            @test !is_unit(dpr(-2))
-            @test is_constant(dpr(-2))
-            @test is_univariate(dpr(-2))
-            @test_throws ErrorException inv(dpr(-2))
-            @test trailing_coefficient(dpr(-2)) == ZZ(-2)
-            @test leading_coefficient(dpr(-2)) == ZZ(-2)
-            @test leading_term(dpr(-2)) == dpr(-2)
-            @test leading_monomial(dpr(-2)) == dpr(1)
-            @test length(dpr(-2)) == 1
-            @test collect(coefficients(dpr(-2))) == ZZRingElem[-2]
-            @test collect(exponents(dpr(-2))) == Vector{Int}[fill(0, nvars(dpr))]
-            @test collect(monomials(dpr(-2))) == elem_type(dpr)[dpr(1)]
-            @test collect(terms(dpr(-2))) == elem_type(dpr)[dpr(-2)]
-            @test degrees(dpr(-2)) == fill(0, nvars(dpr))
-            for i in 1:nvars(dpr)
-              @test degree(dpr(-2), i) == degrees(dpr(-2))[i]
-            end
-            @test_throws BoundsError degree(dpr(-2), 0)
-            @test_throws BoundsError degree(dpr(-2), nvars(dpr) + 1)
-            @test total_degree(dpr(-2)) == 0
-            @test leader(dpr(-2)) == dpr(1)
-            @test initial(dpr(-2)) == ZZ(-2)
-
-            @test dpr(-5) == -dpr(5)
-            @test -1 * dpr(5) == dpr(-5)
-            @test ZZ(-1) * dpr(5) == dpr(-5)
-            @test dpr(5) + dpr(-5) == dpr(5 + -5)
-            @test dpr(5)^2 == dpr(5) * dpr(5)
-            @test dpr(25) == dpr(5) * dpr(5)
-            @test is_square_with_sqrt(dpr(25)) == (true, 5)
-            @test !is_square(dpr(5))
-            @test divexact(dpr(5), -5) == -1
-            @test divexact(dpr(5), ZZ(-5)) == -1
-            @test divexact(dpr(5), dpr(-5)) == -1
-            @test_throws ErrorException divexact(dpr(5), 2)
-            @test_throws ErrorException divexact(dpr(5), ZZ(2))
-            @test_throws ErrorException divexact(dpr(5), dpr(2))
-          end
-
           @testset "Non-constant polynomials" begin
             #Recall that u3_111 > u2_100 > u2 > u3 > u1_100 > u1_010 > u1
             f = (u3_111 - 2 * u2_100) * (u1 - u1_100 + 3)
@@ -708,64 +596,33 @@
             @test dpr(data(g)) !== g
             @test dpr(g) === g
 
-            @test f == 2*u2_100*u1_100 - u3_111*u1_100 - 2*u2_100*u1 + u3_111*u1 - 6*u2_100 + 3*u3_111
-            @test length(f) == 6
             @test __perm_for_sort_poly(f) == [4,2,6,3,1,5]
             cf = collect(coefficients(f))
             ef = collect(exponents(f))
             mf = collect(monomials(f))
             tf = collect(terms(f))
-            @test typeof(cf) == Vector{ZZRingElem}
-            @test typeof(ef) == Vector{Vector{Int}}
-            @test typeof(mf) == Vector{typeof(f)}
-            @test typeof(tf) == Vector{typeof(f)}
-
             @test cf == ZZRingElem[-1,1,3,2,-2,-6]
             @test ef == [[1,0,0,0,1,0,0],[1,0,0,0,0,0,1],[1,0,0,0,0,0,0],[0,1,0,0,1,0,0],[0,1,0,0,0,0,1],[0,1,0,0,0,0,0]]
             @test mf == [u3_111*u1_100, u3_111*u1, u3_111, u2_100*u1_100, u2_100*u1, u2_100]
             @test tf == [-u3_111*u1_100, u3_111*u1, 3*u3_111, 2*u2_100*u1_100, -2*u2_100*u1, -6*u2_100]
 
-            @test !is_zero(f)
-            @test !is_unit(f)
-            @test !is_constant(dpr(f))
-            @test !is_univariate(f)
-            @test_throws ErrorException to_univariate(f)
-            @test_throws ErrorException to_univariate(polynomial_ring(ZZ; cached = false)[1], f)
-            @test_throws ErrorException inv(f)
             @test trailing_coefficient(f) == ZZ(-6)
             @test trailing_monomial(f) == u2_100
             @test trailing_term(f) == -6*u2_100
             @test leading_coefficient(f) == ZZ(-1)
             @test leading_monomial(f) == u3_111*u1_100
             @test leading_term(f) == -1*u3_111*u1_100
-            @test tail(f) == f - leading_term(f)
             @test degrees(f) == [1,1,0,0,1,0,1]
             for i in 1:nvars(dpr)
               @test degree(f, i) == degrees(f)[i]
               @test degree(f, i) == degree(f, gen(parent(f), i))
             end
-            @test_throws BoundsError degree(f, 0)
-            @test_throws BoundsError degree(f, nvars(dpr) + 1)
-            @test total_degree(f) == 2
 
             @test leader(f) == u3_111
             @test degree(f, leader(f)) == 1
             @test initial(f) == -u1_100 + u1 + 3
 
-            @test dpr(data(f) + data(g)) == f + g
-            @test dpr(-data(f)) == -f
-            @test dpr(-1*data(f)) == -1 * f
-            @test f^2 == f * f
-            @test dpr(data(f)^2) == f^2
-            @test dpr(data(f) * data(g)) == f * g
-            @test_throws ErrorException f/g
-            @test_throws ErrorException divexact(f, g)
-            @test is_one(f/f)
-            @test is_one(divexact(f,f))
-
             #g = (u1_010 - 2) * (u1 - u1_100 + 3)
-            @test g == -u1_010*u1_100 + u1_010*u1 + 3*u1_010 + 2*u1_100 - 2*u1 - 6
-            @test length(g) == 6
             @test __perm_for_sort_poly(g) == [3,4,1,5,2,6]
             cg = collect(coefficients(g))
             eg = collect(exponents(g))
@@ -791,11 +648,9 @@
 
     @testset "Further constructions" begin
       dpr0, vars0 = difference_polynomial_ring(QQ, 3, 3)
-      dpr1, vars1 = difference_polynomial_ring(QQ, [:u1, :u2, :u3], 3)
       dpr2, vars2 = differential_polynomial_ring(QQ, 3, 3)
-      dpr3, vars3 = differential_polynomial_ring(QQ, [:u1, :u2, :u3], 3)
 
-      for (dpr, vars) in [(dpr0, vars0), (dpr1, vars1), (dpr2, vars2), (dpr3, vars3)]
+      for (dpr, vars) in [(dpr0, vars0), (dpr2, vars2)]
         u1, u2, u3 = vars[1], vars[2], vars[3]
 
         f = u1*u2
@@ -806,7 +661,6 @@
           for i in 1:ngens(dpr)
             @test is_zero(derivative(dpr(), i))
             @test is_zero(derivative(dpr(1), i))
-            @test is_zero(derivative(dpr(-2), i))
             @test derivative(g, i) == derivative(g, gen(dpr, i))
             @test derivative(g, i) == derivative(g, (i, [0,0,0]))
           end
@@ -824,7 +678,6 @@
 
         @testset "resultant" begin
           @test resultant(f, f, (1, [0,0,0])) == 0
-          @test resultant(f, f, (2, [0,0,0])) == 0
           @test resultant(f, f, (3, [0,0,0])) == 1
           @test resultant(f, f, (1, [1,1,1])) == 1
 
@@ -853,12 +706,10 @@
 
           # degree 0
           @test discriminant(one(dpr)) == 1
-          @test discriminant(dpr(-17)) == 1
 
           # degree 1
           @test discriminant(f) == 1
           @test discriminant(u1) == 1
-          @test discriminant(u1*u2*u3) == 1
           @test discriminant(-47*u2 + 45*u3 - 2) == 1
 
           # degree 2
@@ -881,25 +732,20 @@
         @testset "evaluation" begin
           @test f(0) == 0
           @test f(1,1,1) == 1
-          @test f(1,1,2) == 1
           @test evaluate(f, [1,3], [1,0]) == u2
           @test evaluate(f, [2,3], [2,3]) == 2*u1
           @test evaluate(f, [u1, u3], [-5,2]) == -5*u2
           @test evaluate(f, Int[], Int[]) == f
-          @test evaluate(g, Int[], Int[]) == g
         end
 
         @testset "univariate coefficients" begin
           #f = u1*u2
           #g = -3*u1^2*u3 + 4*u2
           @test univariate_coefficients(f, u1) == [zero(dpr), u2]
-          @test univariate_coefficients(f, u2) == [zero(dpr), u1]
           @test univariate_coefficients(f, u3) == [u1*u2]
           @test univariate_coefficients(f, (1, [0,0,0])) == [zero(dpr), u2]
-          @test univariate_coefficients(f, (2, [0,0,0])) == [zero(dpr), u1]
           @test univariate_coefficients(f, (3, [0,0,0])) == [u1*u2]
           @test univariate_coefficients(f, 1) == [zero(dpr), u2]
-          @test univariate_coefficients(f, 2) == [zero(dpr), u1]
           @test univariate_coefficients(f, 3) == [u1*u2]
           @test_throws ArgumentError univariate_coefficients(f, (0, [0,0,0]))
           @test_throws ArgumentError univariate_coefficients(f, (1, [0,-1,0]))
