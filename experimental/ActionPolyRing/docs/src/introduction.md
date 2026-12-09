@@ -72,7 +72,7 @@ There exists a positive integer ``s`` and an ``s \times (m+n)`` real matrix ``M`
 of the jet variables defined by ``X`` coincides with the ordering obtained from the [matrix ordering](@ref "Matrix Orderings")
 on ``\mathbb{N}_0^{m+n}`` defined by ``M``.
 
-For this construction, we identify a jet variable ``(u_i)_J \in A`` with ``(e_i, J) \in \mathbb{N}_0^{m+n}``,
+For this construction, we identify a jet variable ``(u_i)_J \in S`` with ``(e_i, J) \in \mathbb{N}_0^{m+n}``,
 where ``e_i`` is the ``i``-th unit row, and we restrict ourselves to integer matrices ``M``. In this context, we call ``M``
 a *Riquier matrix*.
 
@@ -133,8 +133,8 @@ Let ``p, q \in S``, ``q \notin R`` and ``v = \operatorname{ld}(q)``. We have the
     for all action transforms ``w = \Theta(v)``, ``\Theta \in \operatorname{Mon}(\Delta)``
 
 !!! note "partially reduced differential polynomials"
-    In the case where ``S`` is a differential polynomial, the degree of ``\Theta(q)`` in each proper transform ``w`` of
-    ``q`` is one. Thus, being partially reduced amounts to the condition that ``p`` contains no proper derivative
+    In the case where ``S`` is a differential polynomial ring, the degree of ``\Theta(q)`` in each proper transform ``w`` of
+    ``v`` is one. Thus, being partially reduced amounts to the condition that ``p`` contains no proper derivative
     of ``v`` as a variable.
 
 If we also allow ``q`` to be a nonzero constant polynomial ``c``, the only polynomial that is partially reduced or reduced with respect to ``c``
@@ -156,7 +156,7 @@ This project is structured as follows:
 
 - The section [Action polynomial rings](@ref actionpolyring) contains generic methods that work for all subtypes of the action polynomial ring interface.
 - The sections [Difference polynomial rings](@ref differencepolyring) and [Differential polynomial rings](@ref differentialpolyring) contain functionality that is unique to difference polynomial rings and differential polynomial rings, respectively.
-- The section [Rankings](@ref actionpolyranking) contains the functionality for rankings of jet variables of action polynomial rings.
+- The section [Rankings](@ref riquier_rankings_in_OSCAR) contains the functionality for rankings of jet variables of action polynomial rings.
 
 ## Status
 
