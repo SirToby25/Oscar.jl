@@ -59,6 +59,7 @@ pseudorem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: 
 pseudorem(p::PolyT, q::PolyT, i::Int) where {PolyT <: ActionPolyRingElem} = pseudorem(p, q, gen(parent(p), i))
 
 function pseudorem(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, q)
   is_zero(q) && throw(DivideError())
   is_constant(q) && return zero(q)
   return pseudorem(p, q, leader(q))
@@ -131,6 +132,7 @@ pseudodivrem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT 
 pseudodivrem(p::PolyT, q::PolyT, i::Int) where {PolyT <: ActionPolyRingElem} = pseudodivrem(p, q, gen(parent(p), i))
 
 function pseudodivrem(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, q)
   is_zero(q) && throw(DivideError())
 
   if is_constant(q)

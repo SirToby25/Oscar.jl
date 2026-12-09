@@ -34,8 +34,8 @@ end
 
 function divexact(p::PolyT, q::PolyT; check::Bool = true) where {PolyT<:ActionPolyRingElem}
   check_parent(p, q)
-  iszero(q) && !is_trivial(parent(q)) && throw(DivideError())
-  return parent(p)(divexact(data(p), data(q)))
+  is_zero(q) && !is_trivial(parent(q)) && throw(DivideError())
+  return parent(p)(divexact(data(p), data(q); check))
 end
 
 function divides(p::PolyT, q::PolyT) where {PolyT<:ActionPolyRingElem}
@@ -155,6 +155,7 @@ end
 function fit!(a::PolyT, n::Int) where {PolyT <: ActionPolyRingElem}
   fit!(data(a), n)
   __set_is_perm_up_to_date!(a, false)
+  return a
 end
 
 function add!(a::PolyT, b::PolyT, c::PolyT) where {T <: RingElement, PolyT <: ActionPolyRingElem{T}}

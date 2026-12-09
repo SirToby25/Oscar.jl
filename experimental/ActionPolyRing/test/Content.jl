@@ -331,6 +331,7 @@
             @test degree(dpr(), 3, [5,5,5]) == -1
             @test_throws ArgumentError leader(dpr())
             @test_throws ArgumentError initial(dpr())
+            @test_throws ArgumentError tail(dpr())
 
             @test dpr(1) == one(dpr)
             @test dpr(1) == ZZ(1)
@@ -543,6 +544,10 @@
           set_ranking!(dpr; partition = [[0, 1, 1], [1, 0, 0]])
           gens(dpr)
           @test leading_term(f) == u3_111
+
+          # Partitions consisting of vectors of the wrong length are rejected
+          @test !__is_valid_partition([[1, 0, 0], [0, 1]], 3)
+          @test_throws ArgumentError set_ranking!(dpr; partition = [[1, 0, 0], [0, 1]])
           set_ranking!(dpr; partition = [[0, 1, 1], [1, 0, 0]], index_ordering_name = :degrevlex)
 
           @testset "Check internals after changing ranking" begin
@@ -735,6 +740,9 @@
           @test evaluate(f, [1,3], [1,0]) == u2
           @test evaluate(f, [2,3], [2,3]) == 2*u1
           @test evaluate(f, [u1, u3], [-5,2]) == -5*u2
+          # Jet variables of another ring are rejected
+          S = dpr isa DifferencePolyRing ? difference_polynomial_ring(QQ, 3, 3)[1] : differential_polynomial_ring(QQ, 3, 3)[1]
+          @test_throws ErrorException evaluate(f, [gen(S, 1)], [1])
           @test evaluate(f, Int[], Int[]) == f
         end
 
