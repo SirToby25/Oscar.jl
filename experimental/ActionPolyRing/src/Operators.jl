@@ -162,7 +162,6 @@ neg!(z::PolyT, a::PolyT) where {PolyT <: ActionPolyRingElem} = __set_data!(z, ne
 
 function fit!(a::PolyT, n::Int) where {PolyT <: ActionPolyRingElem}
   fit!(data(a), n)
-  __set_is_perm_up_to_date!(a, false)
   return a
 end
 
