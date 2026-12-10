@@ -217,16 +217,16 @@ univariate_coefficients(p::ActionPolyRingElem, i::Int, jet::Vector{Int})
 univariate_leading_coefficient(p::ActionPolyRingElem, i::Int, jet::Vector{Int})
 ```
 
-## [Polynomial reduction methods](@id polynomial_reduction_methods_apr)
+## [Pseudo-division](@id pseudodivision_apr)
 
-The following two methods `pseudorem` and `pseudodivrem` for the pseudo-division of an action polynomial ``p`` by another action polynomial
-``q`` form the backbone of most reduction methods. Recall that if ``s`` and ``r`` are the pseudo-quotient and the pseudo-remainder of ``p`` by ``q``,
+We provide the methods `pseudorem` and `pseudodivrem` for the pseudo-division of an action polynomial ``p`` by another action polynomial
+``q``. Recall that if ``s`` and ``r`` are the pseudo-quotient and the pseudo-remainder of ``p`` by ``q``,
 we have the identity
 ```math
 \operatorname{init}(q)^a p = s \cdot q + r,
 ```
-with ``\operatorname{deg}_{v}(r) < \operatorname{deg}_{v}(q)`` or ``r = 0``, ``v = \operatorname{ld}(q)`` and some ``a \in \mathbb{N}_0``.
-In order to avoid coefficient swell, both methods specifically return the values for ``r`` and ``s``, where the exponent ``a`` is minimal. For
+with ``\operatorname{deg}_{v}(r) < \operatorname{deg}_{v}(q)`` or ``r = 0``, ``v = \operatorname{ld}(q)`` and
+``a = \max(0, \operatorname{deg}_{v}(p) - \operatorname{deg}_{v}(q) + 1)``. For
 additional flexibility, both methods also allow the user to specify with respect to which jet variable the pseudo-division should be performed, so they
 are not just restricted to pseudo-division by the leader of the second input. However, if no such jet variable is specified, the leader is used by default.
 
@@ -235,26 +235,3 @@ pseudorem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPo
 pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem}
 ```
 
----
-
-We provide the following methods for reducing the action polynomial ``p`` with respect to the action polynomial ``q`` and to verify reducedness:
-
-```@docs
-is_partially_reduced(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
-is_reduced(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
-
-partially_reduce(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
-reduce(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
-```
-
-We also provide similar methods for the set-based notions of reducedness:
-
-```@docs
-is_partially_reduced(p::PolyT, S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
-is_reduced(p::PolyT, S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
-is_autoreduced(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
-
-partially_reduce(p::PolyT, S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
-reduce(p::PolyT, S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
-autoreduce(S::Vector{PolyT}) where {PolyT <: ActionPolyRingElem}
-```
