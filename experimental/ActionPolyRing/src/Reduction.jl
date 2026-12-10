@@ -474,21 +474,30 @@ function __core_pseudorem(p::P, q::P, v::P, track_factors::Bool) where {P <: Uni
   degree(p, v) < deg_q && return (rem, factors)
 
   lc_q = __univariate_leading_coefficient(q, v)
+  temp = zero(p)
+
+  # In each step, the leading parts of the two polynomials subtracted from each other cancel. If lc_q has several terms, then it
+  # pays off to omit them, i.e., to use q_tail instead of q and to remove the leading part of rem beforehand.
+  omit_lead = length(lc_q) > 1
+  q_tail = omit_lead ? q - lc_q * v^deg_q : q
 
   while !is_zero(rem) && (deg_rem = degree(rem, v)) >= deg_q
     lc_rem = __univariate_leading_coefficient(rem, v)
+    d = deg_rem - deg_q
+
+    if omit_lead
+      rem = submul!(rem, lc_rem, v^deg_rem, temp)
+    end
 
     flag, c = divides(lc_rem, lc_q)
-
-    if flag
-      rem = sub!(rem, c * (v^(deg_rem - deg_q)) * q)
-    else
+    if !flag
       rem = mul!(rem, lc_q)
-      rem = sub!(rem, lc_rem * (v^(deg_rem - deg_q)) * q)
+      c = lc_rem
       if track_factors
         push!(factors, lc_q)
       end
     end
+    rem = submul!(rem, is_zero(d) ? c : c * v^d, q_tail, temp)
   end
 
   return (rem, factors)
@@ -505,22 +514,30 @@ function __core_pseudodivrem(p::P, q::P, v::P, track_factors::Bool) where {P <: 
   degree(p, v) < deg_q && return (quo, rem, factors)
 
   lc_q = __univariate_leading_coefficient(q, v)
+  temp = zero(p)
+
+  # As in __core_pseudorem, the cancelling leading parts are omitted if lc_q has several terms
+  omit_lead = length(lc_q) > 1
+  q_tail = omit_lead ? q - lc_q * v^deg_q : q
 
   while !is_zero(rem) && (deg_rem = degree(rem, v)) >= deg_q
     lc_rem = __univariate_leading_coefficient(rem, v)
+    d = deg_rem - deg_q
+
+    if omit_lead
+      rem = submul!(rem, lc_rem, v^deg_rem, temp)
+    end
 
     flag, c = divides(lc_rem, lc_q)
-
     if flag
-      quo_term = c * (v^(deg_rem - deg_q))
+      quo_term = is_zero(d) ? c : c * v^d
+      rem = submul!(rem, quo_term, q_tail, temp)
       quo = add!(quo, quo_term)
-      rem = sub!(rem, quo_term * q)
     else
       rem = mul!(rem, lc_q)
-      quo = mul!(quo, lc_q)
-      quo_term = lc_rem * (v^(deg_rem - deg_q))
-      quo = add!(quo, quo_term)
-      rem = sub!(rem, quo_term * q)
+      quo_term = is_zero(d) ? lc_rem : lc_rem * v^d
+      rem = submul!(rem, quo_term, q_tail, temp)
+      quo = addmul!(quo_term, quo, lc_q, temp) # quo * lc_q + quo_term; must be last since it overwrites quo_term
       if track_factors
         push!(factors, lc_q)
       end
