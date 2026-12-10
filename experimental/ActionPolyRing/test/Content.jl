@@ -730,6 +730,13 @@
           @test_throws ArgumentError resultant(f, g, (1, [1,1,1,1]))
           @test_throws ArgumentError resultant(f, g, (1, [1,1]))
           @test_throws ArgumentError resultant(f, g, (1, [1,-1,1]))
+
+          # Inputs created before and after adding a jet variable
+          A, (x, y) = differential_polynomial_ring(QQ, [:x, :y], 1)
+          p = x^2 + y + 1
+          q = x[5] * x - y^2
+          @test resultant(p, q, x) == y^4 + x[5]^2 * y + x[5]^2
+          @test resultant(q, p, x) == y^4 + x[5]^2 * y + x[5]^2
         end
 
         @testset "discriminant" begin
