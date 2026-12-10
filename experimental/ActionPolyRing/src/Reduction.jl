@@ -188,7 +188,8 @@ end
 Return the partial remainder of `p` with respect to the non-zero polynomial `q`, by performing successive pseudo-divisions
 of `p` by proper derivatives (or shifts) of `q`. This means that the returned polynomial has strictly smaller degree in each jet
 variable that is a proper derivative (or shift) of the leader of `q`. If `q` is a non-zero constant then the zero polynomial is
-returned.
+returned. An exception is raised if a proper derivative of the leader of `q` has to be eliminated from `p` but the separant of `q`
+vanishes, which can only happen in positive characteristic.
 """
 function partially_reduce(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
   check_parent(p, q)
@@ -538,12 +539,16 @@ function __core_partially_reduce(p::P, q::P, track_factors::Bool) where {P <: Ac
   factors = P[]
   is_constant(q) && return (zero(p), factors)
 
+  apr = parent(q)
+  ld_i, ld_jet = __vtj(leader(q))
   p_red = p
   shift = __leader_shift_for_partial_reduction(p_red, q)
 
   while shift !== nothing
     q_shifted = apply_action(q, shift)
-    ld_q_shifted = leader(q_shifted)
+    # The shifted leader of q is the leader of q_shifted, unless the separant of q vanishes (in positive characteristic)
+    ld_q_shifted = gen(apr, ld_i, ld_jet + shift)
+    @req degree(q_shifted, ld_q_shifted) > 0 "Cannot partially reduce with respect to a polynomial with vanishing separant"
     p_red, step_factors = __core_pseudorem(p_red, q_shifted, ld_q_shifted, track_factors)
 
     if track_factors
