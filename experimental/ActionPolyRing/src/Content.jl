@@ -1023,9 +1023,192 @@ end
 
 ###############################################################################
 #
-#  Discriminant and resultant
+#  Pseudo-division, discriminant and resultant
 #
 ###############################################################################
+
+@doc raw"""
+    pseudorem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem} -> PolyT
+
+Return the algebraic pseudo-remainder `r` of `p` divided by `q` with respect to the jet variable `v` specified by `i` and
+`jet`, i.e. `lc(q)^k * p = s * q + r` with `degree(r, v) < degree(q, v)` for some `s`, where
+`k = max(degree(p, v) - degree(q, v) + 1, 0)` and `lc(q)` is the leading coefficient of `q` regarded as a univariate
+polynomial in `v`. If no jet variable is specified then division is performed with respect to the leader of `q`, even
+allowing `q` to be a nonzero constant. If `q` is zero, a `DivideError` is thrown.
+
+This method allows all versions described in [Specifying jet variables](@ref specifying_jet_variables); see the online documentation.
+
+# Examples
+
+```jldoctest pseudorem_example
+julia> dpr, (x, y) = differential_polynomial_ring(QQ, [:x, :y], 1); p, q = (x^2 + y, y*x + 1)
+(x[0]^2 + y[0], y[0]*x[0] + 1)
+
+julia> pseudorem(p, q, x)
+y[0]^3 + 1
+
+julia> pseudorem(p, q, y)
+x[0]^3 - 1
+```
+Note that in this example, the leader of `q` is `x`, so it need not be specified for pseudo-division with respect to `x`:
+```jldoctest pseudorem_example
+julia> leader(q) == x
+true
+
+julia> pseudorem(p, q)
+y[0]^3 + 1
+```
+Finally, the pseudoremainder of any polynomial with respect to a non-zero constant is always zero.
+```jldoctest pseudorem_example
+julia> pseudorem(p, dpr(1))
+0
+```
+"""
+pseudorem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem} = __pseudodivrem(p, q, i, jet, false)[2]
+
+function pseudorem(p::PolyT, q::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, var)
+  @req is_gen(var) "Not a jet variable"
+  return pseudorem(p, q, __vtj(var))
+end
+
+pseudorem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: ActionPolyRingElem} = pseudorem(p, q, jet_idx...)
+pseudorem(p::PolyT, q::PolyT, i::Int) where {PolyT <: ActionPolyRingElem} = pseudorem(p, q, gen(parent(p), i))
+
+function pseudorem(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, q)
+  is_zero(q) && throw(DivideError())
+  is_constant(q) && return zero(q)
+  return pseudorem(p, q, leader(q))
+end
+
+### with div ###
+
+@doc raw"""
+    pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem} -> Tuple{PolyT, PolyT}
+
+Return the pair `(s, r)` where `s` is the pseudo-quotient and `r` is the pseudo-remainder of `p`
+by `q` with respect to the jet variable `v` specified by `i` and `jet`, i.e. `lc(q)^k * p = s * q + r` with
+`degree(r, v) < degree(q, v)`, where `k = max(degree(p, v) - degree(q, v) + 1, 0)` and `lc(q)` is the leading
+coefficient of `q` regarded as a univariate polynomial in `v`. If no jet variable is specified then division is
+performed with respect to the leader of `q`, even allowing `q` to be a nonzero constant. If `q` is zero, a
+`DivideError` is thrown.
+
+This method allows all versions described in [Specifying jet variables](@ref specifying_jet_variables); see the online documentation.
+
+# Examples
+
+```jldoctest pseudodivrem_example
+julia> dpr, (x, y) = differential_polynomial_ring(QQ, [:x, :y], 1); p, q = (x^2 + y, y*x + 1)
+(x[0]^2 + y[0], y[0]*x[0] + 1)
+
+julia> pseudodivrem(p, q, x)
+(y[0]*x[0] - 1, y[0]^3 + 1)
+
+julia> y^2 * p == (y*x - 1) * q + (y^3 + 1)
+true
+
+julia> pseudodivrem(p, q, y)
+(1, x[0]^3 - 1)
+
+julia> x * p == 1 * q + (x^3 - 1)
+true
+```
+Note that in this example, the leader of `q` is `x`, so it need not be specified for pseudo-division with respect to `x`:
+```jldoctest pseudodivrem_example
+julia> leader(q) == x
+true
+
+julia> pseudodivrem(p, q)
+(y[0]*x[0] - 1, y[0]^3 + 1)
+```
+Finally, if the second argument is a non-zero constant and no jet variable is specified, then the pseudo-quotient is the
+first argument and the pseudo-remainder is zero.
+```jldoctest pseudodivrem_example
+julia> pseudodivrem(p, dpr(2))
+(x[0]^2 + y[0], 0)
+```
+"""
+pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem} = __pseudodivrem(p, q, i, jet, true)
+
+function pseudodivrem(p::PolyT, q::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, var)
+  @req is_gen(var) "Not a jet variable"
+  return pseudodivrem(p, q, __vtj(var))
+end
+
+pseudodivrem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: ActionPolyRingElem} = pseudodivrem(p, q, jet_idx...)
+pseudodivrem(p::PolyT, q::PolyT, i::Int) where {PolyT <: ActionPolyRingElem} = pseudodivrem(p, q, gen(parent(p), i))
+
+function pseudodivrem(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, q)
+  is_zero(q) && throw(DivideError())
+
+  is_constant(q) && return (deepcopy(p), zero(p))
+
+  return pseudodivrem(p, q, leader(q))
+end
+
+# Returns the pseudo-quotient and the pseudo-remainder; the pseudo-quotient is only computed if with_quo is true.
+# The inputs are not mutated and no jet variable is added to the ring.
+function __pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}, with_quo::Bool) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, q)
+  is_zero(q) && throw(DivideError())
+
+  deg_q = degree(q, i, jet)
+  deg_p = degree(p, i, jet)
+  quo = zero(p)
+
+  deg_p < deg_q && return (quo, deepcopy(p))
+  deg_q == 0 && return ((with_quo ? p * q^deg_p : quo), zero(p))
+
+  # positive degree ensures that the jet variable exists
+  v = __jtv(parent(q), (i, jet))
+  lc_q = univariate_leading_coefficient(q, v)
+
+  delta = deg_p - deg_q + 1
+  actual_muls = 0
+  rem = deepcopy(p)
+  temp = zero(p)
+
+  # In each step, the leading parts of lc_q * rem and term * q cancel. If lc_q has several terms, then it pays off
+  # to omit them, i.e., to use q_tail instead of q and to remove the leading part of rem beforehand.
+  omit_lead = length(lc_q) > 1
+  q_tail = omit_lead ? q - lc_q * v^deg_q : q
+
+  deg_rem = deg_p
+  while deg_rem >= deg_q
+    lc_rem = univariate_leading_coefficient(rem, v)
+    d = deg_rem - deg_q
+    term = is_zero(d) ? lc_rem : lc_rem * v^d
+
+    if omit_lead
+      rem = submul!(rem, lc_rem, v^deg_rem, temp)
+    end
+
+    rem = mul!(rem, lc_q)
+    actual_muls += 1
+
+    rem = submul!(rem, term, q_tail, temp)
+
+    if with_quo
+      quo = addmul!(term, quo, lc_q, temp) # quo * lc_q + term; must be last since it overwrites term
+    end
+    deg_rem = degree(rem, v) # -1 if rem is zero
+  end
+
+  if actual_muls < delta && (with_quo || !is_zero(rem))
+    pad_factor = lc_q^(delta - actual_muls)
+    if with_quo
+      quo = mul!(quo, pad_factor)
+    end
+    if !is_zero(rem)
+      rem = mul!(rem, pad_factor)
+    end
+  end
+
+  return (quo, rem)
+end
 
 function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, var::ActionPolyRingElem)
   check_parent(r1, r2)
