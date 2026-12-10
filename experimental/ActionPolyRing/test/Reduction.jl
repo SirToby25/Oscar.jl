@@ -234,6 +234,15 @@
       @test is_partially_reduced(u[1], [q1, q2])
       @test is_reduced(v[0], [q1, q2])
     end
+
+    @testset "vanishing separant" begin
+      # In characteristic 3, the separant of u^3 + v vanishes, so u[1] cannot be eliminated by its derivative
+      dpr, (u, v) = differential_polynomial_ring(GF(3), [:u, :v], 1)
+      @test_throws ArgumentError partially_reduce(u[1], u^3 + v)
+      @test_throws ArgumentError partially_reduce(u[1], u^3)
+      @test_throws ArgumentError reduce(u[1], u^3 + v)
+      @test partially_reduce(u[1], u^2 + v) == 2 * v[1]
+    end
   end # Differential reduction methods
   @testset "Difference reduction methods" begin
     @testset "Single shift operator " begin

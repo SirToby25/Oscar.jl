@@ -1593,9 +1593,10 @@ function __add_new_jetvar!(apr::ActionPolyRing, jet_idxs::Vector{Tuple{Int, Vect
   upr = base_ring(apr)
   new_vars = apr.(gens(upr, s_vec))
   utj = __utj(apr)
-  for jetvaridx in jet_idxs
-    push!(utj, jetvaridx) # new jet variables are appended to upoly_ring, so the position is the new length of utj
-    __jtu_idx(apr)[jetvaridx] = length(utj)
+  for (i, jet) in jet_idxs
+    jet_idx = (i, copy(jet)) # the jet is stored, so it must not be shared with the caller
+    push!(utj, jet_idx) # new jet variables are appended to upoly_ring, so the position is the new length of utj
+    __jtu_idx(apr)[jet_idx] = length(utj)
   end
   return new_vars
 end
@@ -1654,7 +1655,8 @@ This method configures the ranking of the action polynomial ring `A`, using an o
 
 - `partition`: A custom partition of the action indeterminates, represented as a vector of characteristic vectors. The action indeterminates corresponding to the first characteristic vectors are considered largest and so on.
 
-- `index_ordering_matrix`: A custom matrix representing a monomial ordering on the indices. Its number of columns must equal `n_action_maps(A)`.
+- `index_ordering_matrix`: A custom matrix representing a monomial ordering on the indices. Its number of columns must equal `n_action_maps(A)`,
+  and the induced ordering must be total and global, i.e. the matrix has full column rank and the first nonzero entry of each column is positive.
 
 # Examples
 
@@ -1747,7 +1749,9 @@ function __compute_ranking_params(m::Int, n::Int,
     @req is_empty(index_ordering_matrix) "Providing both a name and a matrix is not supported. Please just choose one."
     index_ordering_matrix = canonical_matrix(monomial_ordering(R, index_ordering_name))
   end
-  return (partition, index_ordering_matrix)
+  @req rank(index_ordering_matrix) == n "The ordering of the multiindices is not total"
+  @req is_global(matrix_ordering(R, index_ordering_matrix)) "The ordering of the multiindices is not global"
+  return (deepcopy(partition), deepcopy(index_ordering_matrix))
 end
 
 ###############################################################################
