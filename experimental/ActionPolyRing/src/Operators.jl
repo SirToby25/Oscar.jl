@@ -141,15 +141,8 @@ function is_ritt_less(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
 end
 
 ### Hashes ###
-function Base.hash(p::DifferencePolyRingElem, h::UInt)
+function Base.hash(p::ActionPolyRingElem, h::UInt)
   b = 0x475b3fa701aa3148 % UInt
-  h = hash(parent(p), h)
-  h = hash(data(p), h)
-  return xor(h, b)
-end
-
-function Base.hash(p::DifferentialPolyRingElem, h::UInt)
-  b = 0x5c93cee72de560dd % UInt
   h = hash(parent(p), h)
   h = hash(data(p), h)
   return xor(h, b)

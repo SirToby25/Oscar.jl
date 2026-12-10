@@ -73,7 +73,6 @@ abstract type ActionPolyRingElem{T} <: RingElem end
 #   __increment_ranking_epoch!(R::MyActionPolyRing)
 #   __set_perm_for_sort!(R::MyActionPolyRing)
 #   __set_ranking!(R::MyActionPolyRing, ran::ActionPolyRingRanking)
-#   (R::MyActionPolyRing{T})(x::MyActionPolyRingElem{T}) -> x, after checking the parent of x
 #   __show_name(R::MyActionPolyRing) -> String
 #   __action_maps_show_name(R::MyActionPolyRing) -> String (singular, e.g. "derivation")
 #
@@ -90,8 +89,6 @@ abstract type ActionPolyRingElem{T} <: RingElem end
 #   __set_data!(x::MyActionPolyRingElem{T}, p::AbstractAlgebra.UniversalPolyRingElem{T})
 #   apply_action(x::MyActionPolyRingElem, i::Int) -> MyActionPolyRingElem
 #   apply_action(x::MyActionPolyRingElem, d::Vector{Int}) -> MyActionPolyRingElem
-#   Base.hash(x::MyActionPolyRingElem, h::UInt) -> UInt
-#   Base.deepcopy_internal(x::MyActionPolyRingElem, dict::IdDict) -> MyActionPolyRingElem
 
 ###############################################################################
 #
