@@ -27,11 +27,6 @@ function Base.:*(p::PolyT, q::PolyT) where {PolyT<:ActionPolyRingElem}
   return parent(p)(data(p) * data(q))
 end
 
-function Base.:/(p::PolyT, q::PolyT) where {PolyT<:ActionPolyRingElem}
-  check_parent(p, q)
-  return parent(p)(data(p) / data(q))
-end
-
 function divexact(p::PolyT, q::PolyT; check::Bool = true) where {PolyT<:ActionPolyRingElem}
   check_parent(p, q)
   is_zero(q) && !is_trivial(parent(q)) && throw(DivideError())

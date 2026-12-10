@@ -503,6 +503,7 @@
             @test_throws ErrorException divexact(f, g)
             @test is_one(f/f)
             @test is_one(divexact(f,f))
+            @test_throws DivideError f/dpr(0)
 
             #g = (u1_010 - 2) * (u1 - u1_100 + 3)
             @test g == -u1_010*u1_100 + u1_010*u1 + 3*u1_010 + 2*u1_100 - 2*u1 - 6
