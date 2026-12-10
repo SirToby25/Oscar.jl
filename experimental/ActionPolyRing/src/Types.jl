@@ -142,7 +142,7 @@ mutable struct DifferencePolyRing{T} <: ActionPolyRing{T}
     jet_to_upoly_idx = Dict{Tuple{Int, Vector{Int}}, Int}()
     upoly_idx_to_jet = Tuple{Int, Vector{Int}}[]
 
-    return new{T}(upoly_ring, action_indeterminates, action_maps, false, 1, jet_to_upoly_idx, upoly_idx_to_jet)
+    return new{T}(upoly_ring, copy(action_indeterminates), action_maps, false, 1, jet_to_upoly_idx, upoly_idx_to_jet)
   end
 
 end
@@ -184,7 +184,7 @@ mutable struct DifferentialPolyRing{T} <: ActionPolyRing{T}
     jet_to_upoly_idx = Dict{Tuple{Int, Vector{Int}}, Int}()
     upoly_idx_to_jet = Tuple{Int, Vector{Int}}[]
 
-    return new{T}(upoly_ring, action_indeterminates, action_maps, false, 1, jet_to_upoly_idx, upoly_idx_to_jet)
+    return new{T}(upoly_ring, copy(action_indeterminates), action_maps, false, 1, jet_to_upoly_idx, upoly_idx_to_jet)
   end
 
 end
