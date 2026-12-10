@@ -112,6 +112,34 @@ function Base.isless(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
   return __is_less_jet(riquier_matrix(ranking(apr)), n_action_indeterminates(apr), __vtj(p), __vtj(q))
 end
 
+@doc raw"""
+    is_ritt_less(p::ActionPolyRingElem, q::ActionPolyRingElem) -> Bool
+
+Return `true` if `p` is smaller than `q` with respect to the Ritt ordering (associated to the
+ranking) on the action polynomial ring containing `p` and `q`, otherwise return `false`.
+"""
+function is_ritt_less(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, q)
+  if is_constant(p)
+    if is_zero(p)
+      is_zero(q) && return false
+      return true
+    end
+    is_constant(q) && return false
+    return true
+  end
+
+  is_constant(q) && return false
+
+  ld_p = leader(p)
+  ld_q = leader(q)
+
+  ld_p < ld_q && return true
+  ld_q < ld_p && return false
+
+  return degree(p, ld_p) < degree(q, ld_p)
+end
+
 ### Hashes ###
 function Base.hash(p::DifferencePolyRingElem, h::UInt)
   b = 0x475b3fa701aa3148 % UInt
