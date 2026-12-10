@@ -72,6 +72,9 @@
         S, (x, y) = polynomial_ring(QQ, [:x, :y])
         @test_throws ArgumentError conv(x + y) # wrong parent (bwd map)
 
+        conv_other = __algebraic_conversion_data(dpr, [u_y, u_x]; revsort = false)
+        @test_throws ArgumentError conv_other(conv(u_x)) # algebraic ring of another conversion (bwd map)
+
         _ = dpr[1, [10, 10]]
         @test_throws ArgumentError conv(u_x) # outdated data (fwd map)
         @test_throws ArgumentError conv(gen(conv.mpr, 1)) # outdated data (bwd map)

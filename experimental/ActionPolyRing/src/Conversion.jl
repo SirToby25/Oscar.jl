@@ -56,7 +56,7 @@ function __algebraic_conversion_data(apr::ActionPolyRing{T}, jet_vars::AbstractV
 
   R = base_ring(base_ring(apr))
   n = length(jet_vars)
-  S, S_vars = polynomial_ring(coefficient_ring(apr), n)
+  S, S_vars = polynomial_ring(coefficient_ring(apr), n; cached = false)
 
   fwd_images = fill(zero(S), ngens(R))
   bwd_images = fill(zero(R), n)

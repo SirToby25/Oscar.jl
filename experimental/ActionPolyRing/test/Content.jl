@@ -80,6 +80,33 @@
       derivations = action_derivation.([map_from_func(S, S, derivative), map_from_func(S, S, p -> x * derivative(p))])
       @test_throws MethodError difference_polynomial_ring(S, 1, derivations)
       @test_throws MethodError differential_polynomial_ring(S, 1, shifts)
+
+      # Orderings of the multiindices that are not total or not global do not define a ranking
+      @test_throws ArgumentError differential_polynomial_ring(QQ, 1, 2; index_ordering_matrix = zero_matrix(ZZ, 1, 2))
+      @test_throws ArgumentError differential_polynomial_ring(QQ, 1, 2; index_ordering_matrix = matrix(ZZ, [-1 0; 0 -1]))
+      @test_throws ArgumentError difference_polynomial_ring(QQ, 1, 2; index_ordering_name = :neglex)
+    end
+
+    @testset "Inputs are copied before they are stored" begin
+      syms = [:a, :b]
+      dpr, (a, b) = difference_polynomial_ring(QQ, syms, 2)
+      syms[1] = :c
+      @test action_indeterminates(dpr) == [:a, :b]
+
+      jet = [0, 1]
+      a01 = gen(dpr, 1, jet)
+      jet[1] = 3
+      @test __vtj(a01) == (1, [0, 1])
+      @test gen(dpr, 1, [0, 1]) == a01
+      @test __vtj(gen(dpr, 1, [1, 1])) == (1, [1, 1])
+
+      par = [[1, 0], [0, 1]]
+      M = identity_matrix(ZZ, 2)
+      set_ranking!(dpr; partition = par, index_ordering_matrix = M)
+      par[1][1] = 0
+      M[1, 1] = 5
+      @test partition(ranking(dpr)) == [[1, 0], [0, 1]]
+      @test index_ordering_matrix(ranking(dpr)) == identity_matrix(ZZ, 2)
     end
 
     @testset "Constructions with keywords" begin
