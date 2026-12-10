@@ -275,20 +275,13 @@ end
 
 ##### Elements #####
 
-### Union ###
+### generic ###
 (apr::ActionPolyRing)() = elem_type(apr)(apr)
 (apr::ActionPolyRing)(upre::AbstractAlgebra.UniversalPolyRingElem) = elem_type(apr)(apr, upre)
 (apr::ActionPolyRing)(a::T) where {T<:RingElement} = apr(base_ring(apr)(a))
 
-### Difference ###
-function (dpr::DifferencePolyRing{T})(a::DifferencePolyRingElem{T}) where {T}
-  @req parent(a) === dpr "Wrong parent"
-  return a
-end
-
-### Differential ###
-function (dpr::DifferentialPolyRing{T})(a::DifferentialPolyRingElem{T}) where {T}
-  @req parent(a) === dpr "Wrong parent"
+function (apr::ActionPolyRing{T})(a::ActionPolyRingElem{T}) where {T}
+  @req parent(a) === apr "Wrong parent"
   return a
 end
 
@@ -297,13 +290,6 @@ end
 #  Basic ring functionality
 #
 ###############################################################################
-
-### Union ###
-function Base.deepcopy_internal(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem}, dict::IdDict)
-  # Avoid deepcopying the parent as it may refer back to it in one of its dictionaries
-  pp = deepcopy_internal(data(dpre), dict)
-  return typeof(dpre)(parent(dpre), pp)
-end
 
 ### Difference ###
 elem_type(::Type{DifferencePolyRing{T}}) where {T} = DifferencePolyRingElem{T}
@@ -314,6 +300,12 @@ elem_type(::Type{DifferentialPolyRing{T}}) where {T} = DifferentialPolyRingElem{
 parent_type(::Type{DifferentialPolyRingElem{T}}) where {T} = DifferentialPolyRing{T}
 
 ### generic ###
+function Base.deepcopy_internal(apre::ActionPolyRingElem, dict::IdDict)
+  # Avoid deepcopying the parent as it may refer back to it in one of its dictionaries
+  pp = deepcopy_internal(data(apre), dict)
+  return typeof(apre)(parent(apre), pp)
+end
+
 is_domain_type(::Type{<:ActionPolyRingElem{T}}) where {T} = is_domain_type(T)
 is_exact_type(::Type{<:ActionPolyRingElem{T}}) where {T} = is_exact_type(T)
 
