@@ -1223,6 +1223,9 @@ function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, i::Int, jet::
   @req __is_valid_jet(S, i, jet) "Invalid jet variable"
   jtu = __jtu_idx(S)
   if haskey(jtu, (i, jet))
+    # The inner polynomials of r1 and r2 may live in rings with different numbers of variables
+    AbstractAlgebra.upgrade!(data(r1))
+    AbstractAlgebra.upgrade!(data(r2))
     return S(resultant(data(r1), data(r2), gen(base_ring(S), jtu[(i, jet)])))
   end
   if is_zero(r1) || is_zero(r2)
