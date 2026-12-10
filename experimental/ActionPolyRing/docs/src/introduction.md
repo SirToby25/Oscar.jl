@@ -56,7 +56,7 @@ is the ``>``-largest (or highest ranked) jet variable occurring in ``p``. If we 
 ``\operatorname{ld}(p)`` then its coefficients are themselves action polynomials in lower ranked jet variables, which we once again can regard as
 univariate polynomials in their respective leaders and so on. The *initial* of ``p``, denoted by ``\operatorname{init}(p)``, is the
 leading coefficient of ``p`` regarded as a univariate polynomial in ``\operatorname{ld}(p)``. The initial of ``p`` is very important
-in the context of [polynomial reduction](@ref polynomial_reduction_apr).
+in the context of [pseudo-division](@ref pseudodivision_for_action_polynomials).
 
 If ``c \in R \setminus \{0\}`` is a nonzero constant polynomial, we define its leader as the multiplicative identity of ``S``. The initial
 of ``c`` is just ``c`` itself. The zero polynomial has no leader and consequently also no initial.
@@ -98,17 +98,15 @@ Additionally, we make the convention that the zero polynomial is smaller with re
     ordering). Clearly, non-constant ``p`` and ``q`` are incomparable if and only if they have the same leader as well as
     the same degree in that leader.
 
-### [Polynomial reduction](@id polynomial_reduction_apr)
+### [Pseudo-division for action polynomials](@id pseudodivision_for_action_polynomials)
 
 Let ``p, q \in S = R[\, (u_i)_J \mid i \in \lbrace 1, \ldots, m \rbrace, J \in \mathbb{Z}_{\geq 0}^n]`` with ``q \notin R`` be
 action polynomials and let ``v`` denote the leader of ``q``, so that both ``p`` and ``q`` can be regarded as univariate polynomials
-in the jet variable ``v``. For the implementations of the concepts discussed below, see [polynomial reduction methods](@ref polynomial_reduction_methods_apr).
-
-#### [Pseudo-division for action polynomials](@id pseudodivision_for_action_polynomials)
+in the jet variable ``v``. For the implementation of the concepts discussed below, see [pseudo-division](@ref pseudodivision_apr).
 
 Classical long-division of ``p`` by ``q`` will usually fail since ``\operatorname{init}(q)`` need not be invertible in ``S``. This can be fixed by
 pre-multiplying the dividend ``p`` by the initial of ``q`` to some high enough power. In fact, it is easy to see that one can always
-choose ``a = \max(0, \operatorname{deg}_{v}(p) - \operatorname{deg}_{v}(q) + 1)`` as this power. However, this choice is usually not minimal.
+choose ``a = \max(0, \operatorname{deg}_{v}(p) - \operatorname{deg}_{v}(q) + 1)`` as this power.
 
 The process described above is called *pseudo-division* of ``p`` by ``q``. The *pseudo-remainder* of ``p`` by ``q`` is an
 action polynomial ``r`` with ``\operatorname{deg}_{v}(r) < \operatorname{deg}_{v}(q)`` or ``r = 0`` such that there exists an
@@ -118,37 +116,11 @@ integer ``a \in \mathbb{N}_0`` and some ``s \in S``, the so-called *pseudo-quoti
 ```
 Note that for each fixed exponent ``a``, both ``s`` and ``r`` are unique (if they exist). In our implementations and in further discussions,
 if we refer to the pseudo-remainder or pseudo-quotient of ``p`` by ``q``, we mean the values of ``s`` and ``r`` that correspond to the above
-identity where the exponent ``a`` is minimal.
+identity with ``a = \max(0, \operatorname{deg}_{v}(p) - \operatorname{deg}_{v}(q) + 1)``.
 
 Slightly generalizing the above, we also allow the divisor ``q`` to be a nonzero constant polynomial ``c`` by regarding ``1`` as the leader
 of ``c`` and by putting ``\operatorname{init}(c) = c``. Thus, using the same formula as above, the pseudo-remainder of ``p`` by ``c`` is
-always equal to zero. The pseudo-quotient is ``p/c`` (with ``a = 0``) if ``p`` is divisible by ``c``; otherwise it is ``p`` (with ``a = 1``).
-
-#### [Notions of reducedness for action polynomials](@id notions_of_reducedness_for_action_polynomials)
-
-Let ``p, q \in S``, ``q \notin R`` and ``v = \operatorname{ld}(q)``. We have the following notions of reducedness for action polynomials:
-- ``p`` is *partially reduced* with respect to ``q``, if ``\operatorname{deg}_{w}(p) < \operatorname{deg}_{w}(\Theta(q))``
-    for all proper action transforms ``w = \Theta(v)``, ``1 \neq \Theta \in \operatorname{Mon}(\Delta)``
-- ``p`` is *reduced* with respect to ``q``, if ``\operatorname{deg}_{w}(p) < \operatorname{deg}_{w}(\Theta(q))``
-    for all action transforms ``w = \Theta(v)``, ``\Theta \in \operatorname{Mon}(\Delta)``
-
-!!! note "partially reduced differential polynomials"
-    In the case where ``S`` is a differential polynomial ring, the degree of ``\Theta(q)`` in each proper transform ``w`` of
-    ``v`` is one. Thus, being partially reduced amounts to the condition that ``p`` contains no proper derivative
-    of ``v`` as a variable.
-
-If we also allow ``q`` to be a nonzero constant polynomial ``c``, the only polynomial that is partially reduced or reduced with respect to ``c``
-is the zero polynomial.
-
----
-
-There also exist the following set-based notions of reducedness for action polynomials. For this, let ``p \in S`` and ``M \subset S \setminus \{0\}``.
-- ``p`` is called *partially reduced* with respect to ``M``, if ``p`` is partially reduced with respect to all elements of ``M``
-- ``p`` is called *reduced* with respect to ``M``, if ``p`` is reduced with respect to all elements of ``M``
-- The set ``M`` is *autoreduced*, if for any two distinct ``p_1, p_2 \in M``, ``p_1`` is reduced with respect to ``p_2``
-
-Note that for our implementation we use vectors of action polynomials instead of sets of action polynomials. In view of this, we add
-the requirement that an autoreduced set must be ordered with respect to Ritt ordering.
+always equal to zero and the pseudo-quotient is ``p`` (with ``a = 1``).
 
 ## Content
 

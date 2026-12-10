@@ -867,6 +867,149 @@
     end # End further constructions
   end # Construction and basic field access
 
+  @testset "Separants and pseudo-division" begin
+    @testset "Single differential indeterminate" begin
+      dpr, u = differential_polynomial_ring(QQ, :u, 2)
+
+      u_x = u[1, 0]
+      u_y = u[0, 1]
+      u_xy = u[1, 1]
+      u_xxy = u[2, 1]
+
+      @testset "separant" begin
+        q1 = u_x - u^2
+        @test separant(q1) == dpr(1)
+
+        q2 = u_xy^2 + u_x
+        @test separant(q2) == 2*u_xy
+        @test separant(dpr(5)) == dpr(5)
+        @test separant(dpr(0)) == 0
+      end
+
+      @testset "pseudorem and pseudodivrem" begin
+        p1 = u_x^2 + u
+        q1 = u_x - u^2
+
+        @test pseudorem(p1, q1) == u^4 + u
+        quot1, rem1 = pseudodivrem(p1, q1)
+        # Constant divisors from another ring are rejected
+        dpr_other = differential_polynomial_ring(QQ, :u, 2)[1]
+        @test_throws ErrorException pseudorem(p1, dpr_other(3))
+        @test_throws ErrorException pseudodivrem(p1, dpr_other(3))
+        @test quot1 == u_x + u^2
+        @test rem1 == u^4 + u
+
+        p2 = u_x^2 + u_x
+        q2 = u * u_x - 1
+
+        @test pseudorem(p2, q2) == u + 1
+        quot2, rem2 = pseudodivrem(p2, q2)
+        @test quot2 == u * u_x + u + 1
+        @test rem2 == u + 1
+
+      end
+    end
+    @testset "Two differential indeterminates" begin
+      dpr, (u, v) = differential_polynomial_ring(QQ, [:u, :v], 2)
+
+      u_x = dpr[1, [1, 0]]
+      u_y = dpr[1, [0, 1]]
+      u_xx = dpr[1, [2, 0]]
+      u_xy = dpr[1, [1, 1]]
+      u_yy = dpr[1, [0, 2]]
+      u_xxy = dpr[1, [2, 1]]
+
+      v_x = dpr[2, [1, 0]]
+      v_y = dpr[2, [0, 1]]
+      v_xx = dpr[2, [2, 0]]
+      v_xy = dpr[2, [1, 1]]
+
+      @testset "separant" begin
+        q1 = u_xx + u_x^2
+        q2 = u_x^3 + v_x*u_x
+        q3 = -2*v_y*v_xx^5 - v_xy^2*v_xx^2 + 2*v_xx
+        @test separant(q1) == 1
+        @test separant(q2) == 3*u_x^2 + v_x
+        @test separant(q3) == -10*v_y*v_xx^4 - 2*v_xy^2*v_xx + 2
+      end
+      @testset "pseudorem and pseudodivrem" begin
+        p1 = u_x^2 + v_x
+        q1 = u_x - v_y
+
+        @test pseudorem(p1, q1) == v_y^2 + v_x
+
+        quot1, rem1 = pseudodivrem(p1, q1)
+        @test quot1 == u_x + v_y
+        @test rem1 == v_y^2 + v_x
+
+        p2 = v_xx^2 + u_x
+        q2 = u_y * v_xx - v_x
+
+        @test pseudorem(p2, q2) == v_x^2 + u_y^2 * u_x
+
+        quot2, rem2 = pseudodivrem(p2, q2)
+        @test quot2 == u_y * v_xx + v_x
+        @test rem2 == v_x^2 + u_y^2 * u_x
+
+
+        p3 = u_x * v_x + u_x
+        q3 = v_x + 1
+
+        @test pseudorem(p3, q3) == dpr(0)
+        quot3, rem3 = pseudodivrem(p3, q3)
+        @test quot3 == u_x
+        @test rem3 == dpr(0)
+
+        # Trivial Case 1: Degree of p is strictly less than degree of q
+        p_triv1 = v_x
+        q_triv1 = v_x^2 + u
+
+        @test pseudorem(p_triv1, q_triv1) == v_x
+        qt1, rt1 = pseudodivrem(p_triv1, q_triv1)
+        @test qt1 == dpr(0)
+        @test rt1 == v_x
+
+        # Trivial Case 2: Dividend is exactly zero
+        p_triv2 = dpr(0)
+        q_triv2 = u_x + v
+
+        @test pseudorem(p_triv2, q_triv2) == dpr(0)
+        qt2, rt2 = pseudodivrem(p_triv2, q_triv2)
+        @test qt2 == dpr(0)
+        @test rt2 == dpr(0)
+
+        # Trivial Case 3: Divisor is the zero polynomial
+        @test_throws DivideError pseudorem(u_x + v, dpr(0))
+        @test_throws DivideError pseudodivrem(u_x + v, dpr(0))
+        @test_throws DivideError pseudorem(u_x + v, dpr(0), u_x)
+        @test_throws DivideError pseudodivrem(u_x + v, dpr(0), u_x)
+
+        @testset "nonzero constants" begin
+          R, x = differential_polynomial_ring(ZZ, :x, 1)
+          @test pseudorem(x, R(2)) == zero(R)
+          @test pseudorem(2*x, R(2)) == zero(R)
+          @test pseudodivrem(x, R(2)) == (x, R(0))
+          @test pseudodivrem(2*x, R(2)) == (2*x, R(0))
+          @test pseudodivrem(R(6), R(2)) == (R(6), R(0))
+          @test pseudodivrem(R(5), R(2)) == (R(5), R(0))
+        end
+
+        # The exponent of the initial is padded to deg(p) - deg(q) + 1, as for multivariate polynomials
+        @test pseudodivrem(u_x^3 + v, v * u_x^2 + 1) == (v * u_x, v^3 - v * u_x)
+        @test pseudorem(u_x^3 + v, v * u_x^2 + 1) == v^3 - v * u_x
+
+        @testset "divisor of degree 0 in the division variable" begin
+          p = u_x^2 + v
+          @test pseudodivrem(p, v + 1, u_x) == (p * (v + 1)^2, dpr(0))
+          @test pseudorem(p, v + 1, u_x) == dpr(0)
+          n = ngens(dpr)
+          @test pseudodivrem(p, v + 1, 1, [7, 7]) == (p, dpr(0))
+          @test ngens(dpr) == n
+        end
+      end
+    end # two diff indets
+  end
+
   @testset "Nontrivial action maps" begin
     S, (x, y) = polynomial_ring(QQ, [:x, :y])
     s1, s2 = action_shift.([hom(S, S, [x + y, y + 1]), hom(S, S, [x + 2*y, y + 2])])
