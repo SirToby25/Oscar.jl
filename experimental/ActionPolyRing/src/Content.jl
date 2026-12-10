@@ -482,14 +482,13 @@ This method allows all versions described in [Specifying jet variables](@ref spe
 """
 function degree(apre::ActionPolyRingElem, i::Int, jet::Vector{Int})
   apr = parent(apre)
-  upr = base_ring(apr)
   @req __is_valid_jet(apr, i, jet) "Invalid jet variable"
   if is_zero(apre)
     return -1
   end
   jtu = __jtu_idx(apr)
   if haskey(jtu, (i, jet))
-    return degree(data(apre), gen(upr, jtu[(i, jet)]))
+    return degree(data(apre), gen(base_ring(apr), jtu[(i, jet)]))
   end
   return 0
 end
@@ -979,6 +978,7 @@ Successively apply the `i`-th derivation `d[i]`-times to the differential polyno
 function apply_action(dpre::DifferentialPolyRingElem{T}, d::Vector{Int}) where {T}
   len = length(d)
   @req len == n_action_maps(parent(dpre)) && all(>=(0), d) "Invalid vector of multiplicities"
+  is_zero(d) && return deepcopy(dpre)
   res = dpre
   for i in 1:len
     for _ in 1:d[i]
@@ -1621,7 +1621,7 @@ __ranking_epoch(dpr::Union{DifferencePolyRing, DifferentialPolyRing}) = dpr.rank
 # =========================================
 
 function __perm_for_sort(dpr::Union{DifferencePolyRing, DifferentialPolyRing})
-  if !__are_perms_up_to_date(dpr) || !isdefined(dpr, :permutation)
+  if !__are_perms_up_to_date(dpr)
     __set_perm_for_sort!(dpr)
   end
   return dpr.permutation
@@ -1692,7 +1692,7 @@ function __set_perm_for_sort_poly!(dpre::Union{DifferencePolyRingElem, Different
   end
 
   full_perm = __perm_for_sort(parent(dpre))
-  if !isdefined(dpre, :permutation) || length(dpre.permutation) != n
+  if length(dpre.permutation) != n
     dpre.permutation = Vector{Int}(undef, n)
   end
 
@@ -1768,8 +1768,7 @@ __is_valid_jet(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = i in 1:n_action_
 function __add_new_jetvar!(apr::ActionPolyRing, jet_idxs::Vector{Tuple{Int, Vector{Int}}})
   __set_are_perms_up_to_date!(apr, false)
   s_vec = map(jet_idx -> string(action_indeterminates(apr)[jet_idx[1]]) * "[" * join(jet_idx[2], ",") * "]", jet_idxs)::Vector{String}
-  upr = base_ring(apr)
-  new_vars = apr.(gens(upr, s_vec))
+  new_vars = apr.(gens(base_ring(apr), s_vec))
   utj = __utj(apr)
   for (i, jet) in jet_idxs
     jet_idx = (i, copy(jet)) # the jet is stored, so it must not be shared with the caller
