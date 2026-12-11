@@ -91,8 +91,7 @@ function (conv::__AlgebraicConversionData{T})(p::ActionPolyRingElem{T}) where {T
   @req parent(p) === conv.apr "Parent mismatch: The polynomial does not belong to the action polynomial ring of the conversion data"
   @req __is_data_up_to_date(conv) "The action polynomial ring has generated new jet variables, so the conversion data is outdated"
   @req all(v -> v in conv.supported_vars, vars(p; sorted = false)) "The action polynomial contains variables not present in the conversion data"
-  AbstractAlgebra.upgrade!(data(p))
-  return conv.forward_map(data(data(p)))
+  return conv.forward_map(__inner_poly(p))
 end
 
 # Backward mapping: MPolyRingElem -> ActionPolyRingElem
