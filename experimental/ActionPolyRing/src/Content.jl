@@ -493,11 +493,7 @@ function degree(apre::ActionPolyRingElem, i::Int, jet::Vector{Int})
   return 0
 end
 
-function degree(apre::ActionPolyRingElem{T}, var::ActionPolyRingElem{T}) where {T}
-  check_parent(apre, var)
-  @req is_gen(var) "Not a jet variable"
-  return degree(apre, __vtj(var))
-end
+degree(apre::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = degree(apre, __checked_vtj(apre, var))
 
 degree(apre::ActionPolyRingElem, jet_idx::Tuple{Int, Vector{Int}}) = degree(apre, jet_idx...)
 
@@ -508,7 +504,7 @@ Return the degree of the polynomial `p` in the `i`-th largest of the currently t
 The index of the jet variable may also be passed as a tuple. Alternatively, the jet variable may be passed right
 away instead of its index.
 """
-degree(apre::ActionPolyRingElem, i::Int) = degree(apre, __vtj(gen(parent(apre), i)))
+degree(apre::ActionPolyRingElem, i::Int) = degree(apre, gen(parent(apre), i))
 
 @doc raw"""
     degrees(p::ActionPolyRingElem)
@@ -794,11 +790,7 @@ An exception is raised if `p` is zero.
 """
 tail(apre::ActionPolyRingElem) = apre - leading_term(apre)
 
-function derivative(apre::ActionPolyRingElem{T}, var::ActionPolyRingElem{T}) where {T}
-  check_parent(apre, var)
-  @req is_gen(var) "Not a jet variable"
-  return derivative(apre, __vtj(var))
-end
+derivative(apre::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = derivative(apre, __checked_vtj(apre, var))
 
 @doc raw"""
     derivative(p::ActionPolyRingElem, i::Int, jet::Vector{Int})
@@ -1058,11 +1050,7 @@ julia> pseudorem(p, dpr(1))
 """
 pseudorem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem} = __pseudodivrem(p, q, i, jet, false)[2]
 
-function pseudorem(p::PolyT, q::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
-  check_parent(p, var)
-  @req is_gen(var) "Not a jet variable"
-  return pseudorem(p, q, __vtj(var))
-end
+pseudorem(p::PolyT, q::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = pseudorem(p, q, __checked_vtj(p, var))
 
 pseudorem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: ActionPolyRingElem} = pseudorem(p, q, jet_idx...)
 pseudorem(p::PolyT, q::PolyT, i::Int) where {PolyT <: ActionPolyRingElem} = pseudorem(p, q, gen(parent(p), i))
@@ -1123,11 +1111,7 @@ julia> pseudodivrem(p, dpr(2))
 """
 pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem} = __pseudodivrem(p, q, i, jet, true)
 
-function pseudodivrem(p::PolyT, q::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
-  check_parent(p, var)
-  @req is_gen(var) "Not a jet variable"
-  return pseudodivrem(p, q, __vtj(var))
-end
+pseudodivrem(p::PolyT, q::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = pseudodivrem(p, q, __checked_vtj(p, var))
 
 pseudodivrem(p::PolyT, q::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: ActionPolyRingElem} = pseudodivrem(p, q, jet_idx...)
 pseudodivrem(p::PolyT, q::PolyT, i::Int) where {PolyT <: ActionPolyRingElem} = pseudodivrem(p, q, gen(parent(p), i))
@@ -1202,22 +1186,17 @@ function __pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}, with_quo::
   return (quo, rem)
 end
 
-function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, var::ActionPolyRingElem)
-  check_parent(r1, r2)
-  check_parent(r1, var)
-  @req is_gen(var) "Not a jet variable"
-  return resultant(r1, r2, __vtj(var))
-end
+resultant(r1::PolyT, r2::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = resultant(r1, r2, __checked_vtj(r1, var))
 
 @doc raw"""
-    resultant(f::ActionPolyRingElem, g::ActionPolyRingElem, i::Int, jet::Vector{Int})
+    resultant(f::PolyT, g::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem} -> PolyT
 
 Return the resultant of `f` and `g` regarded as univariate polynomials in the jet variable specified by `i` and
 `jet`.
 
 This method allows all versions described in [Specifying jet variables](@ref specifying_jet_variables); see the online documentation.
 """
-function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, i::Int, jet::Vector{Int})
+function resultant(r1::PolyT, r2::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem}
   check_parent(r1, r2)
   S = parent(r1)
   @req __is_valid_jet(S, i, jet) "Invalid jet variable"
@@ -1234,8 +1213,8 @@ function resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, i::Int, jet::
   return one(S)
 end
 
-resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, jet_idx::Tuple{Int,Vector{Int}}) = resultant(r1, r2, jet_idx...)
-resultant(r1::ActionPolyRingElem, r2::ActionPolyRingElem, i::Int) = resultant(r1, r2, gen(parent(r1), i))
+resultant(r1::PolyT, r2::PolyT, jet_idx::Tuple{Int, Vector{Int}}) where {PolyT <: ActionPolyRingElem} = resultant(r1, r2, jet_idx...)
+resultant(r1::PolyT, r2::PolyT, i::Int) where {PolyT <: ActionPolyRingElem} = resultant(r1, r2, gen(parent(r1), i))
 
 @doc raw"""
     discriminant(p::ActionPolyRingElem)
@@ -1308,11 +1287,7 @@ end
 
 #----
 
-function univariate_coefficients(r::ActionPolyRingElem, var::ActionPolyRingElem)
-  check_parent(r, var)
-  @req is_gen(var) "Not a jet variable"
-  return univariate_coefficients(r, __vtj(var))
-end
+univariate_coefficients(r::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = univariate_coefficients(r, __checked_vtj(r, var))
 
 @doc raw"""
     univariate_coefficients(p::ActionPolyRingElem, i::Int, jet::Vector{Int})
@@ -1343,11 +1318,7 @@ univariate_coefficients(r::ActionPolyRingElem, i::Int) = univariate_coefficients
 
 #----
 
-function univariate_leading_coefficient(r::ActionPolyRingElem, var::ActionPolyRingElem)
-  check_parent(r, var)
-  @req is_gen(var) "Not a jet variable"
-  return univariate_leading_coefficient(r, __vtj(var))
-end
+univariate_leading_coefficient(r::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = univariate_leading_coefficient(r, __checked_vtj(r, var))
 
 @doc raw"""
     univariate_leading_coefficient(p::ActionPolyRingElem, i::Int, jet::Vector{Int})
@@ -1761,6 +1732,13 @@ end
 # Return the index `(i, jet)` of the jet variable `var`.
 # The returned jet vector is shared with the internal index maps and must not be mutated; copy it before modifying.
 __vtj(var::ActionPolyRingElem) = __utj(parent(var))[__upoly_idx(var)]
+
+# Return the index `(i, jet)` of `var` after checking that `var` is a jet variable of the parent of `p`.
+function __checked_vtj(p::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
+  check_parent(p, var)
+  @req is_gen(var) "Not a jet variable"
+  return __vtj(var)
+end
 
 # Check if `(i, jet)` specifies a jet variable of `apr`, tracked or not.
 __is_valid_jet(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = i in 1:n_action_indeterminates(apr) && length(jet) == n_action_maps(apr) && all(>=(0), jet)
