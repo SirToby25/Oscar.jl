@@ -184,7 +184,7 @@ derivative(p::ActionPolyRingElem, i::Int, jet::Vector{Int})
 
 ```@docs
 discriminant(p::ActionPolyRingElem)
-resultant(f::ActionPolyRingElem, g::ActionPolyRingElem, i::Int, jet::Vector{Int})
+resultant(f::PolyT, g::PolyT, i::Int, jet::Vector{Int}) where {PolyT <: ActionPolyRingElem}
 ```
 
 ### [Evaluation](@id evaluation_apr)
