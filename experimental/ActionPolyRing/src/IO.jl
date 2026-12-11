@@ -86,13 +86,19 @@ end
 
 @enable_all_show_via_expressify ActionPolyRingElem
 
+# Append the factor x^e to the product expression prod; x^1 is written as x and x^0 is omitted.
+function __push_power!(prod::Expr, x, e::Int)
+  if e > 1
+    push!(prod.args, Expr(:call, :^, x, e))
+  elseif e == 1
+    push!(prod.args, x)
+  end
+  return prod
+end
+
 function __expressify_coeff_monomial!(coeff_prod::Expr, x, e, ld_ind)
   @inbounds for i in (ld_ind + 1):length(e)
-    if e[i] > 1
-      push!(coeff_prod.args, Expr(:call, :^, x[i], e[i]))
-    elseif e[i] == 1
-      push!(coeff_prod.args, x[i])
-    end
+    __push_power!(coeff_prod, x[i], e[i])
   end
 end
 
@@ -129,13 +135,7 @@ function expressify(a::ActionPolyRingElem, x = symbols(parent(a)); context = not
     end
 
     # At this point, coeff_prod is part of the new coeff_sum, so we push the old (with the old exponent) and reset afterwards
-    coeff_ld_exp_prod = Expr(:call, :*, coeff_sum) # Multiply coefficient term and exponent of the leader
-    if prev_exp > 1
-      push!(coeff_ld_exp_prod.args, Expr(:call, :^, ld, prev_exp))
-    elseif prev_exp == 1
-      push!(coeff_ld_exp_prod.args, ld)
-    end
-    push!(sum.args, coeff_ld_exp_prod)
+    push!(sum.args, __push_power!(Expr(:call, :*, coeff_sum), ld, prev_exp))
 
     # Reset
     prev_exp = cur_exp
@@ -143,13 +143,7 @@ function expressify(a::ActionPolyRingElem, x = symbols(parent(a)); context = not
   end
 
   # At this point, the last summand is not yet pushed, so we do it manually
-  coeff_ld_exp_prod = Expr(:call, :*, coeff_sum) # Multiply coefficient term and exponent of the leader
-  if cur_exp > 1
-    push!(coeff_ld_exp_prod.args, Expr(:call, :^, ld, cur_exp))
-  elseif cur_exp == 1
-    push!(coeff_ld_exp_prod.args, ld)
-  end
-  push!(sum.args, coeff_ld_exp_prod)
+  push!(sum.args, __push_power!(Expr(:call, :*, coeff_sum), ld, cur_exp))
 
   return sum
 end
@@ -160,48 +154,15 @@ end
 #
 ###############################################################################
 
-### Coefficients ###
-function Base.show(io::IO, ci::ActionPolyCoeffs)
-  io = pretty(io)
-  if is_terse(io)
-    print(io, "Coefficients iterator")
-  else
-    print(io, "Coefficients iterator of ")
-    print(terse(io), ci.poly)
-  end
-end
+__show_name(::ActionPolyCoeffs) = "Coefficients"
+__show_name(::ActionPolyExponentVectors) = "Exponents"
+__show_name(::ActionPolyMonomials) = "Monomials"
+__show_name(::ActionPolyTerms) = "Terms"
 
-### Exponents ###
-function Base.show(io::IO, ei::ActionPolyExponentVectors)
+function Base.show(io::IO, it::Union{ActionPolyCoeffs, ActionPolyExponentVectors, ActionPolyMonomials, ActionPolyTerms})
   io = pretty(io)
-  if is_terse(io)
-    print(io, "Exponents iterator")
-  else
-    print(io, "Exponents iterator of ")
-    print(terse(io), ei.poly)
-  end
-end
-
-### Monomials ###
-function Base.show(io::IO, mi::ActionPolyMonomials)
-  io = pretty(io)
-  if is_terse(io)
-    print(io, "Monomials iterator")
-  else
-    print(io, "Monomials iterator of ")
-    print(terse(io), mi.poly)
-  end
-end
-
-### Terms ###
-function Base.show(io::IO, ti::ActionPolyTerms)
-  io = pretty(io)
-  if is_terse(io)
-    print(io, "Terms iterator")
-  else
-    print(io, "Terms iterator of ")
-    print(terse(io), ti.poly)
-  end
+  print(io, __show_name(it), " iterator")
+  is_terse(io) || print(terse(io), " of ", it.poly)
 end
 
 ###############################################################################
