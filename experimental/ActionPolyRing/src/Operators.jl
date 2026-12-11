@@ -93,7 +93,7 @@ valuation(z::PolyT, p::PolyT) where {PolyT <: ActionPolyRingElem} = remove(z, p)
 Base.:(==)(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem} = parent(p) === parent(q) && data(p) == data(q)
 
 @doc raw"""
-    isless(var1::ActionPolyRingElem, var2::ActionPolyRingElem) -> Bool
+    isless(var1::PolyT, var2::PolyT) where {PolyT <: ActionPolyRingElem} -> Bool
 
 Return `true` if `var1` is less than `var2` with respect to the Riquier ranking on
 the action polynomial ring that contains the jet variables `var1` and `var2`. For comparing
@@ -108,7 +108,7 @@ function Base.isless(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem}
 end
 
 @doc raw"""
-    is_ritt_less(p::ActionPolyRingElem, q::ActionPolyRingElem) -> Bool
+    is_ritt_less(p::PolyT, q::PolyT) where {PolyT <: ActionPolyRingElem} -> Bool
 
 Return `true` if `p` is smaller than `q` with respect to the Ritt ordering (associated to the
 ranking) on the action polynomial ring containing `p` and `q`, otherwise return `false`.
