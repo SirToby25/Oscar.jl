@@ -1140,7 +1140,7 @@ function __pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}, with_quo::
 
   # positive degree ensures that the jet variable exists
   v = __jtv(parent(q), (i, jet))
-  lc_q = univariate_leading_coefficient(q, v)
+  lc_q = univariate_leading_coefficient(q, i, jet)
 
   delta = deg_p - deg_q + 1
   actual_muls = 0
@@ -1154,7 +1154,7 @@ function __pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}, with_quo::
 
   deg_rem = deg_p
   while deg_rem >= deg_q
-    lc_rem = univariate_leading_coefficient(rem, v)
+    lc_rem = univariate_leading_coefficient(rem, i, jet)
     d = deg_rem - deg_q
     term = is_zero(d) ? lc_rem : lc_rem * v^d
 
@@ -1170,7 +1170,7 @@ function __pseudodivrem(p::PolyT, q::PolyT, i::Int, jet::Vector{Int}, with_quo::
     if with_quo
       quo = addmul!(term, quo, lc_q, temp) # quo * lc_q + term; must be last since it overwrites term
     end
-    deg_rem = degree(rem, v) # -1 if rem is zero
+    deg_rem = degree(rem, i, jet) # -1 if rem is zero
   end
 
   if actual_muls < delta && (with_quo || !is_zero(rem))
@@ -1298,19 +1298,15 @@ Return the coefficient vector of `p` regarded as a univariate polynomial in the 
 This method allows all versions described in [Specifying jet variables](@ref specifying_jet_variables); see the online documentation.
 """
 function univariate_coefficients(r::ActionPolyRingElem, i::Int, jet::Vector{Int})
+  apr = parent(r)
   d = degree(r, i, jet)
+  d == -1 && return elem_type(apr)[]
   d == 0 && return [deepcopy(r)]
 
-  res = [zero(r) for _ in 1:d+1]
-  var = __jtv(parent(r), (i, jet))
-  v_idx = var_index(var)
-
-  for (t, e) in zip(terms(r), exponents(r))
-    idx = e[v_idx] + 1
-    @inbounds res[idx] = add!(res[idx], remove(t, var)[2])
-  end
-
-  return res
+  # Extracting the coefficients from the inner polynomial avoids sorting the terms by the ranking
+  p = __inner_poly(r)
+  v = __jtu_idx(apr)[(i, jet)]
+  return [apr(coeff(p, [v], [k])) for k in 0:d]
 end
 
 univariate_coefficients(r::ActionPolyRingElem, jet_idx::Tuple{Int, Vector{Int}}) = univariate_coefficients(r, jet_idx...)
@@ -1334,17 +1330,8 @@ function univariate_leading_coefficient(r::ActionPolyRingElem, i::Int, jet::Vect
   @req d > -1 "The zero polynomial has no leading coefficient"
   d == 0 && return deepcopy(r)
 
-  res = zero(r)
-  var = __jtv(parent(r), (i, jet))
-  v_idx = var_index(var)
-
-  for (t, e) in zip(terms(r), exponents(r))
-    if @inbounds e[v_idx] == d
-      res = add!(res, remove(t, var)[2])
-    end
-  end
-
-  return res
+  apr = parent(r)
+  return apr(coeff(__inner_poly(r), [__jtu_idx(apr)[(i, jet)]], [d]))
 end
 
 univariate_leading_coefficient(r::ActionPolyRingElem, jet_idx::Tuple{Int, Vector{Int}}) = univariate_leading_coefficient(r, jet_idx...)
@@ -1732,6 +1719,12 @@ end
 # Return the index `(i, jet)` of the jet variable `var`.
 # The returned jet vector is shared with the internal index maps and must not be mutated; copy it before modifying.
 __vtj(var::ActionPolyRingElem) = __utj(parent(var))[__upoly_idx(var)]
+
+# Return the inner polynomial of `apre`, upgraded to the current inner polynomial ring of the parent.
+function __inner_poly(apre::ActionPolyRingElem)
+  AbstractAlgebra.upgrade!(data(apre))
+  return data(data(apre))
+end
 
 # Return the index `(i, jet)` of `var` after checking that `var` is a jet variable of the parent of `p`.
 function __checked_vtj(p::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
