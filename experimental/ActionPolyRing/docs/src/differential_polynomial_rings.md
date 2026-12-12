@@ -17,7 +17,7 @@ i.e. the zero map on the coefficient ring.
 
 ```@docs
 differential_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...)
-differential_polynomial_ring(R::Ring, x::Symbol, n_action_maps::Int; kwargs...)
+differential_polynomial_ring(R::Ring, x::VarName, n_action_maps::Int; kwargs...)
 ```
 
 We provide the following constructors to create differential polynomial rings with arbitrary commuting derivations. Note that commutativity
@@ -25,7 +25,7 @@ is not actually checked and that ensuring it is left to the user.
 
 ```@docs
 differential_polynomial_ring(R::D, n_action_indeterminates::Int, action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
-differential_polynomial_ring(R::D, action_indeterminate::Symbol, action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
+differential_polynomial_ring(R::D, action_indeterminate::VarName, action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
 ```
 
 ## Applying derivations

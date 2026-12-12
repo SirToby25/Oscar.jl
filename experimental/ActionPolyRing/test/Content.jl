@@ -109,6 +109,23 @@
       @test index_ordering_matrix(ranking(dpr)) == identity_matrix(ZZ, 2)
     end
 
+    @testset "Variable names as strings or characters" begin
+      for mk in (difference_polynomial_ring, differential_polynomial_ring)
+        S, x = polynomial_ring(QQ, :x)
+        maps = mk === difference_polynomial_ring ? [action_shift(hom(S, S, x + 1))] : [action_derivation(map_from_func(S, S, derivative))]
+        for names in (["a", "b"], ['a', 'b'], view([:a, :b, :c], 1:2))
+          @test action_indeterminates(mk(QQ, names, 2)[1]) == [:a, :b]
+          @test action_indeterminates(mk(S, names, maps)[1]) == [:a, :b]
+        end
+        for name in ("a", 'a')
+          A, a = mk(QQ, name, 2)
+          @test action_indeterminates(A) == [:a] && a == gen(A, 1)
+          @test action_indeterminates(mk(S, name, maps)[1]) == [:a]
+        end
+        @test_throws ArgumentError mk(QQ, String[], 1)
+      end
+    end
+
     @testset "Constructions with keywords" begin
       dpr0, vars0 = difference_polynomial_ring(ZZ, 3, 3; index_ordering_name = :invlex, partition_name = :pot)
       dpr1, vars1 = difference_polynomial_ring(ZZ, [:u1, :u2, :u3], 3; index_ordering_name = :invlex, partition_name = :pot)
