@@ -7,13 +7,13 @@
 ##### Algebras #####
 
 # Construct the action polynomial ring of type `PolyT` and return it together with its jet variables with jet `[0, ..., 0]`.
-function __action_polynomial_ring(::Type{PolyT}, R::Ring, action_indeterminates::Union{Vector{Symbol}, Int},
+function __action_polynomial_ring(::Type{PolyT}, R::Ring, action_indeterminates::Union{AbstractVector{<:VarName}, Int},
                                   action_maps::Vector{<:ActionMap}; kwargs...) where {PolyT <: ActionPolyRing}
   if action_indeterminates isa Int
     @req action_indeterminates >= 1 "The number of action indeterminates must be positive"
     return __action_polynomial_ring(PolyT, R, [Symbol('u', i) for i in 1:action_indeterminates], action_maps; kwargs...)
   end
-  apr = PolyT{elem_type(R)}(R, action_indeterminates, action_maps)
+  apr = PolyT{elem_type(R)}(R, Symbol.(action_indeterminates), action_maps)
   set_ranking!(apr; kwargs...)
   jet_idxs = [(i, zeros(Int, n_action_maps(apr))) for i in 1:n_action_indeterminates(apr)]
   return (apr, deepcopy.(__add_new_jetvar!(apr, jet_idxs)))
@@ -21,12 +21,12 @@ end
 
 ### Trivial difference ###
 @doc raw"""
-    difference_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, n_action_maps::Int) -> Tuple{DifferencePolyRing, Vector{DifferencePolyRingElem}}
+    difference_polynomial_ring(R::Ring, action_indeterminates::Union{AbstractVector{<:VarName}, Int}, n_action_maps::Int) -> Tuple{DifferencePolyRing, Vector{DifferencePolyRingElem}}
 
 Construct the difference polynomial ring over the coefficient ring `R` with the given action indeterminates that is equipped with `n_action_maps`-many trivial shift operators,
 i.e. they are the identity map on `R`.
 
-- If `action_indeterminates` is a vector of symbols, those names are used.
+- If `action_indeterminates` is a vector of variable names (symbols, strings or characters), those names are used.
 - If it is an integer `m`, the symbols `u1, …, um` are generated automatically.
 
 In both cases, the jet variables that are initially available are those with jet `[0,…,0]`, one for each action indeterminate.
@@ -68,12 +68,12 @@ julia> variablesS
  c[0,0,0,0]
 ```
 """
-function difference_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, n_action_maps::Int; kwargs...)
+function difference_polynomial_ring(R::Ring, action_indeterminates::Union{AbstractVector{<:VarName}, Int}, n_action_maps::Int; kwargs...)
   return __action_polynomial_ring(DifferencePolyRing, R, action_indeterminates, [action_shift(R) for _ in 1:n_action_maps]; kwargs...)
 end
 
 @doc raw"""
-    difference_polynomial_ring(R::Ring, x::Symbol, n_action_maps::Int) -> Tuple{DifferencePolyRing, DifferencePolyRingElem}
+    difference_polynomial_ring(R::Ring, x::VarName, n_action_maps::Int) -> Tuple{DifferencePolyRing, DifferencePolyRingElem}
 
 This constructor behaves exactly like [`difference_polynomial_ring`](@ref difference_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...))
 but only allows for one action indeterminate `x` instead of a vector of these. Consequently, this method returns the tuple `(dpr, x[0,…,0])` where `dpr` is the resulting
@@ -99,14 +99,14 @@ julia> x
  x[0,0]
 ```
 """
-function difference_polynomial_ring(R::Ring, action_indeterminate::Symbol, n_action_maps::Int; kwargs...)
+function difference_polynomial_ring(R::Ring, action_indeterminate::VarName, n_action_maps::Int; kwargs...)
   tmp = difference_polynomial_ring(R, [action_indeterminate], n_action_maps; kwargs...)
   return (tmp[1], tmp[2][1])
 end
 
 ### Nontrivial difference  ###
 @doc raw"""
-    difference_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, action_maps::Vector{<:ActionShift}; kwargs...) -> Tuple{DifferencePolyRing, Vector{DifferencePolyRingElem}}
+    difference_polynomial_ring(R::Ring, action_indeterminates::Union{AbstractVector{<:VarName}, Int}, action_maps::Vector{<:ActionShift}; kwargs...) -> Tuple{DifferencePolyRing, Vector{DifferencePolyRingElem}}
 
 This constructor behaves exactly like and comes with the same features as [`difference_polynomial_ring`](@ref difference_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...))
 but additionally allows the user to pass a custom vector of shift operators `action_maps`. In particular, this constructor allows for nontrivial shift operators.
@@ -124,31 +124,31 @@ julia> dpr, (u, v) = difference_polynomial_ring(S, [:u, :v], nontrivial_shifts)
 (Difference polynomial ring in 2 action indeterminates over S, DifferencePolyRingElem{QQPolyRingElem}[u[0,0], v[0,0]])
 ```
 """
-function difference_polynomial_ring(R::D, action_indeterminates::Union{Vector{Symbol}, Int},
+function difference_polynomial_ring(R::D, action_indeterminates::Union{AbstractVector{<:VarName}, Int},
                                     action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
   return __action_polynomial_ring(DifferencePolyRing, R, action_indeterminates, action_maps; kwargs...)
 end
 
 @doc raw"""
-    difference_polynomial_ring(R::Ring, action_indeterminate::Symbol, action_maps::Vector{<:ActionShift}; kwargs...) -> Tuple{DifferencePolyRing, DifferencePolyRingElem}
+    difference_polynomial_ring(R::Ring, action_indeterminate::VarName, action_maps::Vector{<:ActionShift}; kwargs...) -> Tuple{DifferencePolyRing, DifferencePolyRingElem}
 
-This constructor behaves exactly like [`difference_polynomial_ring`](@ref difference_polynomial_ring(R::Ring, action_indeterminate::Symbol, n_action_maps::Int; kwargs...)) in that
-only a single action indeterminate is passed as a symbol but additionally allows the user to pass a custom vector of shift operators `action_maps`. In particular, this constructor allows
+This constructor behaves exactly like [`difference_polynomial_ring`](@ref difference_polynomial_ring(R::Ring, action_indeterminate::VarName, n_action_maps::Int; kwargs...)) in that
+only a single action indeterminate is passed as a variable name but additionally allows the user to pass a custom vector of shift operators `action_maps`. In particular, this constructor allows
 for nontrivial shift operators.
 """
-function difference_polynomial_ring(R::D, action_indeterminate::Symbol, action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
+function difference_polynomial_ring(R::D, action_indeterminate::VarName, action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
   tmp = difference_polynomial_ring(R, [action_indeterminate], action_maps; kwargs...)
   return (tmp[1], tmp[2][1])
 end
 
 ### Trivial differential ###
 @doc raw"""
-    differential_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, n_action_maps::Int) -> Tuple{DifferentialPolyRing, Vector{DifferentialPolyRingElem}}
+    differential_polynomial_ring(R::Ring, action_indeterminates::Union{AbstractVector{<:VarName}, Int}, n_action_maps::Int) -> Tuple{DifferentialPolyRing, Vector{DifferentialPolyRingElem}}
 
 Construct the differential polynomial ring over the coefficient ring `R` with the given action indeterminates and
 `n_action_maps`-many zero derivations.
 
-- If `action_indeterminates` is a vector of symbols, those names are used.
+- If `action_indeterminates` is a vector of variable names (symbols, strings or characters), those names are used.
 - If it is an integer `m`, the symbols `u1, …, um` are generated automatically.
 
 In both cases, the jet variables that are initially available are those with jet `[0,…,0]`, one for each action indeterminate.
@@ -190,12 +190,12 @@ julia> variablesS
  c[0,0,0,0]
 ```
 """
-function differential_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, n_action_maps::Int; kwargs...)
+function differential_polynomial_ring(R::Ring, action_indeterminates::Union{AbstractVector{<:VarName}, Int}, n_action_maps::Int; kwargs...)
   return __action_polynomial_ring(DifferentialPolyRing, R, action_indeterminates, [action_derivation(R) for _ in 1:n_action_maps]; kwargs...)
 end
 
 @doc raw"""
-    differential_polynomial_ring(R::Ring, x::Symbol, n_action_maps::Int) -> Tuple{DifferentialPolyRing, DifferentialPolyRingElem}
+    differential_polynomial_ring(R::Ring, x::VarName, n_action_maps::Int) -> Tuple{DifferentialPolyRing, DifferentialPolyRingElem}
 
 This constructor behaves exactly like [`differential_polynomial_ring`](@ref differential_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...))
 but only allows for one action indeterminate `x` instead of a vector of these. Consequently, this method returns the tuple `(dpr, x[0,…,0])` where `dpr` is the resulting
@@ -231,14 +231,14 @@ with 1 derivation
   over rational field
 ```
 """
-function differential_polynomial_ring(R::Ring, action_indeterminate::Symbol, n_action_maps::Int; kwargs...)
+function differential_polynomial_ring(R::Ring, action_indeterminate::VarName, n_action_maps::Int; kwargs...)
   tmp = differential_polynomial_ring(R, [action_indeterminate], n_action_maps; kwargs...)
   return (tmp[1], tmp[2][1])
 end
 
 ### Nontrivial differential ###
 @doc raw"""
-    differential_polynomial_ring(R::Ring, action_indeterminates::Union{Vector{Symbol}, Int}, action_maps::Vector{<:ActionDerivation}; kwargs...) -> Tuple{DifferentialPolyRing, Vector{DifferentialPolyRingElem}}
+    differential_polynomial_ring(R::Ring, action_indeterminates::Union{AbstractVector{<:VarName}, Int}, action_maps::Vector{<:ActionDerivation}; kwargs...) -> Tuple{DifferentialPolyRing, Vector{DifferentialPolyRingElem}}
 
 This constructor behaves exactly like and comes with the same features as [`differential_polynomial_ring`](@ref differential_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...))
 but additionally allows the user to pass a custom vector of derivations `action_maps`. In particular, this constructor allows for nontrivial derivations.
@@ -256,19 +256,19 @@ julia> dpr, (u, v) = differential_polynomial_ring(S, [:u, :v], nontrivial_deriva
 (Differential polynomial ring in 2 action indeterminates over S, DifferentialPolyRingElem{QQMPolyRingElem}[u[0,0], v[0,0]])
 ```
 """
-function differential_polynomial_ring(R::D, action_indeterminates::Union{Vector{Symbol}, Int},
+function differential_polynomial_ring(R::D, action_indeterminates::Union{AbstractVector{<:VarName}, Int},
                                       action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
   return __action_polynomial_ring(DifferentialPolyRing, R, action_indeterminates, action_maps; kwargs...)
 end
 
 @doc raw"""
-    differential_polynomial_ring(R::Ring, action_indeterminate::Symbol, action_maps::Vector{<:ActionDerivation}; kwargs...) -> Tuple{DifferentialPolyRing, DifferentialPolyRingElem}
+    differential_polynomial_ring(R::Ring, action_indeterminate::VarName, action_maps::Vector{<:ActionDerivation}; kwargs...) -> Tuple{DifferentialPolyRing, DifferentialPolyRingElem}
 
-This constructor behaves exactly like [`differential_polynomial_ring`](@ref differential_polynomial_ring(R::Ring, action_indeterminate::Symbol, n_action_maps::Int; kwargs...)) in that
-only a single action indeterminate is passed as a symbol but additionally allows the user to pass a custom vector of derivations `action_maps`. In particular, this constructor allows
+This constructor behaves exactly like [`differential_polynomial_ring`](@ref differential_polynomial_ring(R::Ring, action_indeterminate::VarName, n_action_maps::Int; kwargs...)) in that
+only a single action indeterminate is passed as a variable name but additionally allows the user to pass a custom vector of derivations `action_maps`. In particular, this constructor allows
 for nontrivial derivations.
 """
-function differential_polynomial_ring(R::D, action_indeterminate::Symbol, action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
+function differential_polynomial_ring(R::D, action_indeterminate::VarName, action_maps::Vector{<:ActionDerivation{D}}; kwargs...) where {D <: Ring}
   tmp = differential_polynomial_ring(R, [action_indeterminate], action_maps; kwargs...)
   return (tmp[1], tmp[2][1])
 end
@@ -1850,53 +1850,31 @@ function set_ranking!(dpr::PolyT;
   return ran
 end
 
-function __compute_ranking_params(m::Int, n::Int,
-    partition_name,
-    index_ordering_name,
-    partition,
-    index_ordering_matrix
-  )
+# The partition of `m` action indeterminates with the name `:top` (one part) or `:pot` (one part per action indeterminate)
+__named_partition(name::Symbol, m::Int) = name == :pot ? [[Int(i == j) for j in 1:m] for i in 1:m] : [fill(1, m)]
 
-  @req partition_name in [:top, :pot, :default] "Invalid name of partition"
-  if partition_name == :default
-    if is_empty(partition)
-      partition = [fill(1, m)] #Use :top by default
-    else
-      # Otherwise the input is used. Check its validity:
-      @req __is_valid_partition(partition, m) "Not a partition of the number of action indeterminates"
-    end
+function __compute_ranking_params(m::Int, n::Int, partition_name::Symbol, index_ordering_name::Symbol,
+                                  partition::Vector{Vector{Int}}, index_ordering_matrix::ZZMatrix)
+  @req partition_name in (:top, :pot, :default) "Invalid name of partition"
+  if is_empty(partition)
+    partition = __named_partition(partition_name, m) # :top by default
   else
-    if is_empty(partition)
-      if partition_name == :top
-        partition = [fill(1, m)]
-      else
-        partition = [[i == j ? 1 : 0 for j in 1:m] for i in 1:m]
-      end
-    else # This case is only accessed if both a partition and a name are provided. Then a consistency check is required.
-      @req __is_valid_partition(partition, m) "Not a partition of the number of action indeterminates"
-      if partition_name == :top
-        @req partition == [fill(1, m)] "The partition provided does not match its name"
-      else
-        @req partition == [[i == j ? 1 : 0 for j in 1:m] for i in 1:m] "The partition provided does not match its name"
-      end
-    end
+    @req __is_valid_partition(partition, m) "Not a partition of the number of action indeterminates"
+    @req partition_name == :default || partition == __named_partition(partition_name, m) "The partition provided does not match its name"
+    partition = deepcopy(partition)
   end
 
   R, _ = polynomial_ring(QQ, n; cached = false) # We use a dummy polynomial ring to extract canonical matrices of monomial orderings
-  if index_ordering_name == :default
-    if is_empty(index_ordering_matrix)
-      index_ordering_matrix = canonical_matrix(lex(R)) #Use :lex by default
-    else
-      # Otherwise the input is used. Check its validity:
-      @req ncols(index_ordering_matrix) == n "The number of columns of the matrix provided must equal $n"
-    end
+  if index_ordering_name == :default && !is_empty(index_ordering_matrix)
+    @req ncols(index_ordering_matrix) == n "The number of columns of the matrix provided must equal $n"
+    index_ordering_matrix = deepcopy(index_ordering_matrix)
   else
     @req is_empty(index_ordering_matrix) "Providing both a name and a matrix is not supported. Please just choose one."
-    index_ordering_matrix = canonical_matrix(monomial_ordering(R, index_ordering_name))
+    index_ordering_matrix = canonical_matrix(monomial_ordering(R, index_ordering_name == :default ? :lex : index_ordering_name))
   end
   @req rank(index_ordering_matrix) == n "The ordering of the multiindices is not total"
   @req is_global(matrix_ordering(R, index_ordering_matrix)) "The ordering of the multiindices is not global"
-  return (deepcopy(partition), deepcopy(index_ordering_matrix))
+  return (partition, index_ordering_matrix)
 end
 
 ###############################################################################

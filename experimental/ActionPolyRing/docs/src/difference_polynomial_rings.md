@@ -17,7 +17,7 @@ i.e. the identity map on the coefficient ring.
 
 ```@docs
 difference_polynomial_ring(R::Ring, n_action_indeterminates::Int, n_action_maps::Int; kwargs...)
-difference_polynomial_ring(R::Ring, x::Symbol, n_action_maps::Int; kwargs...)
+difference_polynomial_ring(R::Ring, x::VarName, n_action_maps::Int; kwargs...)
 ```
 
 We provide the following constructors to create difference polynomial rings with arbitrary commuting shift operators. Note that commutativity
@@ -25,7 +25,7 @@ is not actually checked and that ensuring it is left to the user.
 
 ```@docs
 difference_polynomial_ring(R::D, n_action_indeterminates::Int, action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
-difference_polynomial_ring(R::D, action_indeterminate::Symbol, action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
+difference_polynomial_ring(R::D, action_indeterminate::VarName, action_maps::Vector{<:ActionShift{D}}; kwargs...) where {D <: Ring}
 ```
 
 ## Applying shift operators
