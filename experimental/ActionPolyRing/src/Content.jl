@@ -1303,7 +1303,7 @@ function univariate_coefficients(r::ActionPolyRingElem, i::Int, jet::Vector{Int}
   # Extracting the coefficients from the inner polynomial avoids sorting the terms by the ranking
   p = __inner_poly(r)
   v = __jtu_idx(apr)[(i, jet)]
-  return [apr(coeff(p, [v], [k])) for k in 0:d]
+  return [apr(__univariate_coeff(p, v, k)) for k in 0:d]
 end
 
 univariate_coefficients(r::ActionPolyRingElem, jet_idx::Tuple{Int, Vector{Int}}) = univariate_coefficients(r, jet_idx...)
@@ -1328,7 +1328,7 @@ function univariate_leading_coefficient(r::ActionPolyRingElem, i::Int, jet::Vect
   d == 0 && return deepcopy(r)
 
   apr = parent(r)
-  return apr(coeff(__inner_poly(r), [__jtu_idx(apr)[(i, jet)]], [d]))
+  return apr(__univariate_coeff(__inner_poly(r), __jtu_idx(apr)[(i, jet)], d))
 end
 
 univariate_leading_coefficient(r::ActionPolyRingElem, jet_idx::Tuple{Int, Vector{Int}}) = univariate_leading_coefficient(r, jet_idx...)
@@ -1722,6 +1722,10 @@ function __inner_poly(apre::ActionPolyRingElem)
   AbstractAlgebra.upgrade!(data(apre))
   return data(data(apre))
 end
+
+# AA's generic `coeff(p, vars, exps)` returns polynomials holding the stored coefficients of `p` itself
+__univariate_coeff(p::MPolyRingElem, v::Int, k::Int) = coeff(p, [v], [k])
+__univariate_coeff(p::AbstractAlgebra.Generic.MPoly, v::Int, k::Int) = deepcopy(coeff(p, [v], [k]))
 
 # Return the index `(i, jet)` of `var` after checking that `var` is a jet variable of the parent of `p`.
 function __checked_vtj(p::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
