@@ -85,6 +85,13 @@
       @test_throws ArgumentError differential_polynomial_ring(QQ, 1, 2; index_ordering_matrix = zero_matrix(ZZ, 1, 2))
       @test_throws ArgumentError differential_polynomial_ring(QQ, 1, 2; index_ordering_matrix = matrix(ZZ, [-1 0; 0 -1]))
       @test_throws ArgumentError difference_polynomial_ring(QQ, 1, 2; index_ordering_name = :neglex)
+
+      # A name together with an explicit value is accepted if both define the same partition or ordering
+      M = matrix(ZZ, [1 1; 1 0])
+      @test index_ordering_matrix(ranking(differential_polynomial_ring(QQ, 1, 2; index_ordering_name = :deglex, index_ordering_matrix = M)[1])) == M
+      @test_throws ArgumentError differential_polynomial_ring(QQ, 1, 2; index_ordering_name = :lex, index_ordering_matrix = M)
+      @test partition(ranking(difference_polynomial_ring(QQ, 2, 2; partition_name = :pot, partition = [[1, 0], [0, 1]])[1])) == [[1, 0], [0, 1]]
+      @test_throws ArgumentError difference_polynomial_ring(QQ, 2, 2; partition_name = :pot, partition = [[1, 1]])
     end
 
     @testset "Inputs are copied before they are stored" begin

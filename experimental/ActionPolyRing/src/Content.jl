@@ -1810,6 +1810,8 @@ This method configures the ranking of the action polynomial ring `A`, using an o
 - `index_ordering_matrix`: A custom matrix representing a monomial ordering on the indices. Its number of columns must equal `n_action_maps(A)`,
   and the induced ordering must be total and global, i.e. the matrix has full column rank and the first nonzero entry of each column is positive.
 
+If both a name and a custom value are provided, they must define the same partition or ordering, respectively.
+
 # Examples
 
 ```jldoctest
@@ -1872,15 +1874,17 @@ function __compute_ranking_params(m::Int, n::Int, partition_name::Symbol, index_
   end
 
   R, _ = polynomial_ring(QQ, n; cached = false) # We use a dummy polynomial ring to extract canonical matrices of monomial orderings
-  if index_ordering_name == :default && !is_empty(index_ordering_matrix)
+  named_ordering = monomial_ordering(R, index_ordering_name == :default ? :lex : index_ordering_name)
+  if is_empty(index_ordering_matrix)
+    index_ordering_matrix = canonical_matrix(named_ordering)
+  else
     @req ncols(index_ordering_matrix) == n "The number of columns of the matrix provided must equal $n"
     index_ordering_matrix = deepcopy(index_ordering_matrix)
-  else
-    @req is_empty(index_ordering_matrix) "Providing both a name and a matrix is not supported. Please just choose one."
-    index_ordering_matrix = canonical_matrix(monomial_ordering(R, index_ordering_name == :default ? :lex : index_ordering_name))
   end
   @req rank(index_ordering_matrix) == n "The ordering of the multiindices is not total"
-  @req is_global(matrix_ordering(R, index_ordering_matrix)) "The ordering of the multiindices is not global"
+  ordering = matrix_ordering(R, index_ordering_matrix)
+  @req is_global(ordering) "The ordering of the multiindices is not global"
+  @req index_ordering_name == :default || canonical_matrix(ordering) == canonical_matrix(named_ordering) "The matrix provided does not match its name"
   return (partition, index_ordering_matrix)
 end
 
