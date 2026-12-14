@@ -118,6 +118,25 @@
         @test __algebraic_conversion_data_from_polys(dpr, [zero(dpr)]).supported_vars == Set{elem_type(dpr)}()
         @test __algebraic_conversion_data_from_polys(dpr, elem_type(dpr)[]).supported_vars == Set{elem_type(dpr)}()
       end
+
+      @testset "Ranking change" begin
+        # A separate ring, since set_ranking! would affect the other testsets
+        dpr, _ = mk(K, [:u, :v], 2)
+        u_x, u_y, v_x = dpr[1, [1, 0]], dpr[1, [0, 1]], dpr[2, [1, 0]]
+        conv = __algebraic_conversion_data(dpr, [u_x, u_y, v_x])
+        p = u_x^2 * v_x + u_x * u_y - 3*u_y + 1
+        cp = conv(p)
+
+        @test u_x > v_x
+        set_ranking!(dpr; partition = [[0, 1], [1, 0]])
+        @test v_x > u_x
+
+        @test conv(p) == cp
+        @test conv(cp) == p
+        @test conv(gen(conv.mpr, 1)) == u_x # the variable order of mpr keeps the ranking at construction time
+        @test collect(terms(conv(cp))) == collect(terms(p))
+        @test leader(conv(cp)) == v_x
+      end
     end # for
   end
 end # all tests
