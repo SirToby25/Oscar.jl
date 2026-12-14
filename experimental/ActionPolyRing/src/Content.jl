@@ -488,7 +488,7 @@ function degree(apre::ActionPolyRingElem, i::Int, jet::Vector{Int})
   end
   jtu = __jtu_idx(apr)
   if haskey(jtu, (i, jet))
-    return degree(data(apre), gen(base_ring(apr), jtu[(i, jet)]))
+    return degree(data(apre), jtu[(i, jet)])
   end
   return 0
 end
@@ -804,7 +804,7 @@ function derivative(apre::ActionPolyRingElem, i::Int, jet::Vector{Int})
   @req __is_valid_jet(apr, i, jet) "Invalid jet variable"
   jtu = __jtu_idx(apr)
   if haskey(jtu, (i, jet))
-    return apr(derivative(data(apre), gen(base_ring(apr), jtu[(i, jet)])))
+    return apr(derivative(data(apre), jtu[(i, jet)]))
   end
   return zero(apr)
 end
