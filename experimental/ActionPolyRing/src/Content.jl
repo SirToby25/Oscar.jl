@@ -1370,13 +1370,13 @@ evaluate(a::ActionPolyRingElem{T}, vals::Vector{V}) where {T <: RingElement, V <
 
 Evaluate the polynomial expression by substituting in the supplied values in the array `vals` for
 the corresponding jet variables specified by the indices given by the array `vars`; see
-[Specifying jet variables](@ref specifying_jet_variables). The evaluation will succeed if
-multiplication is defined between elements of the coefficient ring of `a` and elements of `vals`.
+[Specifying jet variables](@ref specifying_jet_variables). The values must be coercible into the parent of `a`,
+which also contains the result.
 """
 function evaluate(a::ActionPolyRingElem{T}, vars::Vector{Int}, vals::Vector{V}) where {T <: RingElement, V <: RingElement}
   S = parent(a)
   per = __perm_for_sort(S)
-  return S(evaluate(data(a), map(x -> per[x], vars), vals))
+  return S(evaluate(data(a), map(x -> per[x], vars), elem_type(base_ring(S))[data(S(v)) for v in vals]))
 end
 
 @doc raw"""
@@ -1384,8 +1384,8 @@ end
 
 Evaluate the polynomial expression by substituting in the supplied values in the array `vals` for
 the corresponding jet variables from the vector `vars`; see
-[Specifying jet variables](@ref specifying_jet_variables). The evaluation will succeed if
-multiplication is defined between elements of the coefficient ring of `a` and elements of `vals`.
+[Specifying jet variables](@ref specifying_jet_variables). The values must be coercible into the parent of `a`,
+which also contains the result.
 """
 function evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement}
   for x in vars
