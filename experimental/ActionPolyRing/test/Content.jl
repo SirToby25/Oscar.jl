@@ -796,6 +796,10 @@
           S = dpr isa DifferencePolyRing ? difference_polynomial_ring(QQ, 3, 3)[1] : differential_polynomial_ring(QQ, 3, 3)[1]
           @test_throws ErrorException evaluate(f, [gen(S, 1)], [1])
           @test evaluate(f, Int[], Int[]) == f
+          # Partial evaluations accept elements of the same ring as values
+          @test evaluate(f, [u1], [u2 + 1]) == (u2 + 1) * u2
+          @test evaluate(f, [u1, u2], [u3, u1]) == u3 * u1
+          @test_throws ArgumentError evaluate(f, [u1], [gen(S, 1)])
         end
 
         @testset "univariate coefficients" begin
