@@ -1625,13 +1625,7 @@ function __set_data!(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingEle
 end
 
 function __set_perm_for_sort!(dpr::Union{DifferencePolyRing, DifferentialPolyRing})
-  M = riquier_matrix(ranking(dpr))
-  jets = __utj(dpr)
-  # All values compared in __is_less_jet are bounded by maximum(abs, M) * (1 + maximal jet order),
-  # so Int arithmetic is safe if this bound fits into an Int
-  max_ord = maximum(jet_idx -> sum(jet_idx[2]), jets; init = 0)
-  M_sort = maximum(abs, M) * (1 + max_ord) <= typemax(Int) ? Matrix{Int}(M) : M
-  dpr.permutation = __sortperm_jets(M_sort, n_action_indeterminates(dpr), jets)
+  dpr.permutation = __sortperm_jets(dpr, __utj(dpr))
   __set_are_perms_up_to_date!(dpr, true)
   return dpr
 end
@@ -1670,9 +1664,15 @@ function __is_less_wrt_perm(a::AbstractVector{Int}, b::AbstractVector{Int}, perm
   return false
 end
 
-# Return the permutation that sorts `jets` decreasingly with respect to the Riquier matrix `M`.
-function __sortperm_jets(M::Union{ZZMatrix, Matrix{Int}}, m::Int, jets::Vector{Tuple{Int, Vector{Int}}})
-  return sortperm(jets; rev = true, lt = (a, b) -> __is_less_jet(M, m, a, b))
+# Return the permutation that sorts `jets` decreasingly with respect to the ranking of `apr`.
+function __sortperm_jets(apr::ActionPolyRing, jets::Vector{Tuple{Int, Vector{Int}}})
+  M = riquier_matrix(ranking(apr))
+  # All values compared in __is_less_jet are bounded by maximum(abs, M) * (1 + maximal jet order),
+  # so Int arithmetic is safe if this bound fits into an Int
+  max_ord = maximum(jet_idx -> sum(jet_idx[2]), jets; init = 0)
+  M_sort = maximum(abs, M) * (1 + max_ord) <= typemax(Int) ? Matrix{Int}(M) : M
+  m = n_action_indeterminates(apr)
+  return sortperm(jets; rev = true, lt = (a, b) -> __is_less_jet(M_sort, m, a, b))
 end
 
 # Return `true` if the jet variable with index `jet_idx1` is smaller than the one with index `jet_idx2` with respect
@@ -1706,10 +1706,13 @@ __jtv(apr::ActionPolyRing, jet_idx::Tuple{Int, Vector{Int}}) = apr(gen(base_ring
 __upoly_idx(var::ActionPolyRingElem) = findfirst(!is_zero, exponent_vector(data(var), 1))
 
 # Return the positions in `base_ring(parent(p))` of the jet variables occurring in `p`, sorted with respect to the ranking, leading with the largest one.
+# If the permutation of the ring is outdated, only the occurring jet variables are sorted, since sorting all tracked ones is expensive.
 function __sorted_var_upoly_idxs(apre::ActionPolyRingElem)
   apr = parent(apre)
+  upoly_idxs = var_indices(data(apre))
+  __are_perms_up_to_date(apr) || return upoly_idxs[__sortperm_jets(apr, __utj(apr)[upoly_idxs])]
   is_occurring = falses(ngens(base_ring(apr)))
-  is_occurring[var_indices(data(apre))] .= true
+  is_occurring[upoly_idxs] .= true
   return filter(k -> is_occurring[k], __perm_for_sort(apr))
 end
 
@@ -1756,7 +1759,7 @@ __add_new_jetvar!(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = __add_new_jet
 # mapping the position in `base_ring(parent(apre))` of each jet variable of `apre` to the position of its shifted jet variable.
 function __add_shifted_jetvars!(apre::ActionPolyRingElem, d::Vector{Int})
   apr = parent(apre)
-  upoly_idxs = __sorted_var_upoly_idxs(apre)
+  upoly_idxs = var_indices(data(apre))
   shifted_jet_idxs = [(i, jet + d) for (i, jet) in __utj(apr)[upoly_idxs]]
   jtu = __jtu_idx(apr)
   new_jet_idxs = filter(jet_idx -> !haskey(jtu, jet_idx), shifted_jet_idxs)
