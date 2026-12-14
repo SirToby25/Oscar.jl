@@ -815,6 +815,16 @@
           @test univariate_coefficients(g, 2) == [-3*u1^2*u3, dpr(4)]
           @test univariate_coefficients(g, 3) == [4*u2, -3*u1^2]
           @test univariate_coefficients(g, (1, [1,1,1])) == [g]
+
+          # In-place operations on the results must not change the source, also for generic inner polynomials
+          Qt, t = polynomial_ring(QQ, :t)
+          A, (x, y) = (dpr isa DifferencePolyRing ? difference_polynomial_ring : differential_polynomial_ring)(Qt, [:x, :y], 1)
+          h = t*y*x^2 + t*x + 1
+          h_copy = deepcopy(h)
+          neg!(univariate_coefficients(h, x)[3])
+          neg!(univariate_leading_coefficient(h, x))
+          neg!(initial(h))
+          @test h == h_copy
         end
 
         @testset "diff action" begin
