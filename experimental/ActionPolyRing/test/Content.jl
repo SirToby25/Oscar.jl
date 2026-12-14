@@ -212,6 +212,13 @@
           @test !is_irreducible(zero(dpr))
           @test !is_irreducible(one(dpr))
 
+          # Zero divisors and their annihilators, also over a coefficient ring that is not a domain
+          @test !is_zero_divisor(u1 + 2*u2)
+          @test is_zero_divisor_with_annihilator(zero(dpr)) == (true, one(dpr))
+          A, (x, y) = (dpr isa DifferencePolyRing ? difference_polynomial_ring : differential_polynomial_ring)(residue_ring(ZZ, 18)[1], [:x, :y], 1)
+          @test is_zero_divisor_with_annihilator(6*x + 3*y) == (true, A(6))
+          @test !is_zero_divisor(x[1] - x)
+
           @test all(is_monomial, vars)
           @test all(is_term, vars)
           @test all(var -> !is_monomial(3*var), vars)

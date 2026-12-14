@@ -335,6 +335,14 @@ is_irreducible(apre::ActionPolyRingElem) = is_irreducible(data(apre))
 
 is_unit(apre::ActionPolyRingElem) = is_unit(data(apre))
 
+# The jet variables are ordinary variables of the inner polynomial ring, so zero divisors and annihilators are the same there
+is_zero_divisor(apre::ActionPolyRingElem) = is_zero_divisor(__inner_poly(apre))
+
+function is_zero_divisor_with_annihilator(apre::ActionPolyRingElem)
+  flag, h = is_zero_divisor_with_annihilator(__inner_poly(apre))
+  return flag, parent(apre)(h)
+end
+
 characteristic(apr::ActionPolyRing) = characteristic(base_ring(apr))
 
 ###############################################################################
