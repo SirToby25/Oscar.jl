@@ -2,25 +2,19 @@
 
   __algebraic_conversion_data = Oscar.__algebraic_conversion_data
   __algebraic_conversion_data_from_polys = Oscar.__algebraic_conversion_data_from_polys
-  __idd = Oscar.__is_data_up_to_date
 
   @testset "Check conversion" begin
-    dpr_diffnc, vars_diffnc = difference_polynomial_ring(QQ, [:u, :v], 2)
-    dpr_diffntl, vars_diffntl = differential_polynomial_ring(QQ, [:u, :v], 2)
+    NF, _ = number_field(polynomial_ring(QQ, :x)[2]^2 - 2, :a) # coefficient ring with generic inner polynomials
 
-    for (dpr, (u, v)) in [(dpr_diffnc, vars_diffnc), (dpr_diffntl, vars_diffntl)]
+    for K in [QQ, NF], mk in [difference_polynomial_ring, differential_polynomial_ring]
+      dpr, (u, v) = mk(K, [:u, :v], 2)
 
       u_0 = u[0, 0]
       u_x = dpr[1, [1, 0]]
       u_y = dpr[1, [0, 1]]
       v_x = dpr[2, [1, 0]]
       v_y = dpr[2, [0, 1]]
-
-      if dpr isa DifferencePolyRing
-        other_dpr, w = difference_polynomial_ring(QQ, :w, 2)
-      elseif dpr isa DifferentialPolyRing
-        other_dpr, w = differential_polynomial_ring(QQ, :w, 2)
-      end
+      _, w = mk(K, :w, 2)
 
       @testset "Construction & Initialization" begin
         @test_throws ArgumentError __algebraic_conversion_data(dpr, [u_x + 1]) # Not a jet variable
@@ -29,7 +23,6 @@
 
         conv = __algebraic_conversion_data(dpr, [u_x, u_y, v_x])
         @test conv.apr === dpr
-        @test __idd(conv)
         @test conv.supported_vars == Set([u_x, u_y, v_x])
         @test ngens(conv.mpr) == 3
       end
@@ -47,12 +40,8 @@
       @testset "Forward and Backward mappings" begin
         conv = __algebraic_conversion_data(dpr, [u_0, u_x, u_y, v_x])
 
-        @test conv(conv(dpr(0))) == dpr(0)
-        @test conv(conv(dpr(17))) == dpr(17)
-
-        for jetvar in [u_0, u_x, u_y, v_x]
-          @test conv(conv(jetvar)) == jetvar
-        end
+        F = [dpr(0), dpr(17), u_0, u_x, u_y, v_x]
+        @test conv(conv(F)) == F
 
         p1 = u_x^2 * v_x - 3*u_y + u_0 + 1
         cp1 = conv(p1)
@@ -61,6 +50,21 @@
         ccp1 = conv(cp1)
         @test parent(ccp1) === dpr
         @test ccp1 == p1
+
+        # In-place operations on the results must not change their sources
+        p1_copy, cp1_copy = deepcopy(p1), deepcopy(cp1)
+        neg!(conv(p1))
+        @test p1 == p1_copy
+        neg!(conv(cp1))
+        @test cp1 == cp1_copy
+
+        # The conversion data stays valid when new jet variables are added
+        u_far = dpr[1, [10, 10]]
+        q = u_x * u_y + 2
+        @test conv(conv([p1, q])) == [p1, q]
+        @test conv(gen(conv.mpr, 1)) == u_x
+        @test_throws ArgumentError conv(u_far)
+        @test_throws ArgumentError conv(q + u_far)
       end
 
       @testset "Error handling" begin
@@ -69,15 +73,11 @@
 
         @test_throws ArgumentError conv(w[1, 0]) # wrong parent (fwd map)
 
-        S, (x, y) = polynomial_ring(QQ, [:x, :y])
+        _, (x, y) = polynomial_ring(K, [:x, :y])
         @test_throws ArgumentError conv(x + y) # wrong parent (bwd map)
 
         conv_other = __algebraic_conversion_data(dpr, [u_y, u_x]; revsort = false)
         @test_throws ArgumentError conv_other(conv(u_x)) # algebraic ring of another conversion (bwd map)
-
-        _ = dpr[1, [10, 10]]
-        @test_throws ArgumentError conv(u_x) # outdated data (fwd map)
-        @test_throws ArgumentError conv(gen(conv.mpr, 1)) # outdated data (bwd map)
       end
 
       @testset "Variable ordering (revsort)" begin
