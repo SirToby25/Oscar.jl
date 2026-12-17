@@ -1639,38 +1639,25 @@ function __set_perm_for_sort!(dpr::Union{DifferencePolyRing, DifferentialPolyRin
 end
 
 function __set_perm_for_sort_poly!(dpre::Union{DifferencePolyRingElem, DifferentialPolyRingElem})
-  exps = collect(exponents(data(dpre)))
-  n = length(exps)
-
-  if n <= 1
-    dpre.permutation = n == 1 ? [1] : Int[]
-    __set_is_perm_up_to_date!(dpre, true)
-    return dpre
-  end
-
-  full_perm = __perm_for_sort(parent(dpre))
-  if length(dpre.permutation) != n
-    dpre.permutation = Vector{Int}(undef, n)
-  end
-
-  sortperm!(dpre.permutation, exps; rev = true, lt = (a, b) -> __is_less_wrt_perm(a, b, full_perm))
-
+  # No upgrade: only the occurring jet variables are needed
+  p = data(data(dpre))
+  dpre.permutation = length(p) <= 1 ? collect(1:length(p)) : sortperm(eachcol(__ranked_exponents(dpre, p)); rev = true)
   __set_is_perm_up_to_date!(dpre, true)
   return dpre
 end
 
-function __is_less_wrt_perm(a::AbstractVector{Int}, b::AbstractVector{Int}, perm::AbstractVector{Int})
-  len_a = length(a)
-  len_b = length(b)
-
-  @inbounds for i in perm
-    va = i <= len_a ? a[i] : 0
-    vb = i <= len_b ? b[i] : 0
-
-    va != vb && return va < vb
-  end
-  return false
+# Return the exponent vectors of the terms of the inner polynomial `p` of `apre` as columns, restricted to the occurring jet variables
+# in ranking order.
+function __ranked_exponents(apre::ActionPolyRingElem, p::MPolyRingElem)
+  # Single exponents cost a library call each, so read whole exponent vectors once
+  exps = [exponent_vector(p, t) for t in 1:length(p)]
+  is_occurring = zeros(Int, nvars(parent(p)))
+  foreach(e -> is_occurring .|= e, exps)
+  return [e[k] for k in __sorted_var_upoly_idxs(apre, findall(!is_zero, is_occurring)), e in exps]
 end
+
+# Read single exponents directly to avoid exponent vectors of all tracked jet variables
+__ranked_exponents(apre::ActionPolyRingElem, p::AbstractAlgebra.Generic.MPoly) = [exponent(p, t, k) for k in __sorted_var_upoly_idxs(apre), t in 1:length(p)]
 
 # Return the permutation that sorts `jets` decreasingly with respect to the ranking of `apr`.
 function __sortperm_jets(apr::ActionPolyRing, jets::Vector{Tuple{Int, Vector{Int}}})
@@ -1713,11 +1700,10 @@ __jtv(apr::ActionPolyRing, jet_idx::Tuple{Int, Vector{Int}}) = apr(gen(base_ring
 # Reading the exponent vector is much cheaper than `var_index`, which is linear in the number of generators.
 __upoly_idx(var::ActionPolyRingElem) = findfirst(!is_zero, exponent_vector(data(var), 1))
 
-# Return the positions in `base_ring(parent(p))` of the jet variables occurring in `p`, sorted with respect to the ranking, leading with the largest one.
-# If the permutation of the ring is outdated, only the occurring jet variables are sorted, since sorting all tracked ones is expensive.
-function __sorted_var_upoly_idxs(apre::ActionPolyRingElem)
+# Sort the positions `upoly_idxs` in `base_ring(parent(apre))` of the jet variables occurring in `apre` by the ranking, largest first
+# (pass them if already known). If the ring permutation is outdated, only these are sorted instead of all tracked jet variables.
+function __sorted_var_upoly_idxs(apre::ActionPolyRingElem, upoly_idxs::Vector{Int} = var_indices(data(apre)))
   apr = parent(apre)
-  upoly_idxs = var_indices(data(apre))
   __are_perms_up_to_date(apr) || return upoly_idxs[__sortperm_jets(apr, __utj(apr)[upoly_idxs])]
   is_occurring = falses(ngens(base_ring(apr)))
   is_occurring[upoly_idxs] .= true
