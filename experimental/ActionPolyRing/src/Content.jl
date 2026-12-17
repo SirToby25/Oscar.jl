@@ -1381,11 +1381,7 @@ the corresponding jet variables specified by the indices given by the array `var
 [Specifying jet variables](@ref specifying_jet_variables). The values must be coercible into the parent of `a`,
 which also contains the result.
 """
-function evaluate(a::ActionPolyRingElem{T}, vars::Vector{Int}, vals::Vector{V}) where {T <: RingElement, V <: RingElement}
-  S = parent(a)
-  per = __perm_for_sort(S)
-  return S(evaluate(data(a), map(x -> per[x], vars), elem_type(base_ring(S))[data(S(v)) for v in vals]))
-end
+evaluate(a::ActionPolyRingElem{T}, vars::Vector{Int}, vals::Vector{V}) where {T <: RingElement, V <: RingElement} = __evaluate(a, __perm_for_sort(parent(a))[vars], vals)
 
 @doc raw"""
     evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement}
@@ -1395,11 +1391,12 @@ the corresponding jet variables from the vector `vars`; see
 [Specifying jet variables](@ref specifying_jet_variables). The values must be coercible into the parent of `a`,
 which also contains the result.
 """
-function evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement}
-  for x in vars
-    check_parent(a, x)
-  end
-  return evaluate(a, [var_index(x) for x in vars], vals)
+evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement} = __evaluate(a, [__checked_upoly_idx(a, x) for x in vars], vals)
+
+# Substitute `vals` for the jet variables at the positions `upoly_idxs` in `base_ring(parent(a))`
+function __evaluate(a::ActionPolyRingElem, upoly_idxs::Vector{Int}, vals::Vector{<:RingElement})
+  S = parent(a)
+  return S(evaluate(data(a), upoly_idxs, elem_type(base_ring(S))[data(S(v)) for v in vals]))
 end
 
 ###############################################################################
@@ -1724,12 +1721,15 @@ end
 __univariate_coeff(p::MPolyRingElem, v::Int, k::Int) = coeff(p, [v], [k])
 __univariate_coeff(p::AbstractAlgebra.Generic.MPoly, v::Int, k::Int) = deepcopy(coeff(p, [v], [k]))
 
-# Return the index `(i, jet)` of `var` after checking that `var` is a jet variable of the parent of `p`.
-function __checked_vtj(p::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
+# Return the position of `var` in `base_ring(parent(p))` after checking that `var` is a jet variable of the parent of `p`.
+function __checked_upoly_idx(p::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem}
   check_parent(p, var)
   @req is_gen(var) "Not a jet variable"
-  return __vtj(var)
+  return __upoly_idx(var)
 end
+
+# Return the index `(i, jet)` of `var` after checking that `var` is a jet variable of the parent of `p`.
+__checked_vtj(p::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = __utj(parent(p))[__checked_upoly_idx(p, var)]
 
 # Check if `(i, jet)` specifies a jet variable of `apr`, tracked or not.
 __is_valid_jet(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = i in 1:n_action_indeterminates(apr) && length(jet) == n_action_maps(apr) && all(>=(0), jet)
