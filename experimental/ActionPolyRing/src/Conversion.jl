@@ -87,7 +87,6 @@ __exponent_matrix(p::AbstractAlgebra.Generic.MPoly, idxs::AbstractVector{Int}) =
 
 # Return the polynomial in `R` obtained from `p` by replacing the `k`-th variable in `src` by the `k`-th variable in `dst`.
 # The polynomial `p` may only involve the variables in `src` and both rings must be ordered lexicographically.
-# We sort the terms ourselves, since AA's `sort_terms!` is very slow for `Generic.MPoly` with many variables.
 function __map_vars(R::MPolyRing, p::MPolyRingElem, src::AbstractVector{Int}, dst::AbstractVector{Int})
   perm = sortperm(dst) # variables with smaller index are more significant
   K = __exponent_matrix(p, src[perm])
@@ -99,8 +98,8 @@ function __map_vars(R::MPolyRing, p::MPolyRingElem, src::AbstractVector{Int}, ds
     for i in eachindex(dst_sorted)
       e[dst_sorted[i]] = K[i, t]
     end
-    setcoeff!(z, s, deepcopy(coeff(p, t))) # for `Generic.MPoly`, `coeff` returns the stored coefficient itself
-    set_exponent_vector!(z, s, e)
+    z = setcoeff!(z, s, deepcopy(coeff(p, t)))
+    z = set_exponent_vector!(z, s, e)
   end
   return z
 end
