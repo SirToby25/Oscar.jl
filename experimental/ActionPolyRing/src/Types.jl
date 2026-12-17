@@ -154,7 +154,7 @@ mutable struct DifferencePolyRingElem{T} <: ActionPolyRingElem{T}
 
   function DifferencePolyRingElem{T}(dpr::DifferencePolyRing{T}, upre::AbstractAlgebra.UniversalPolyRingElem{T}) where {T}
     @req dpr.upoly_ring === parent(upre) "The parent does not match"
-    new{T}(upre, dpr, 0, zeros(Int, length(upre)))
+    new{T}(upre, dpr, 0, Int[])
   end
 
 end
@@ -196,7 +196,7 @@ mutable struct DifferentialPolyRingElem{T} <: ActionPolyRingElem{T}
 
   function DifferentialPolyRingElem{T}(dpr::DifferentialPolyRing{T}, upre::AbstractAlgebra.UniversalPolyRingElem{T}) where {T}
     @req dpr.upoly_ring === parent(upre) "The parent does not match"
-    new{T}(upre, dpr, 0, zeros(Int, length(upre)))
+    new{T}(upre, dpr, 0, Int[])
   end
 
 end
@@ -211,5 +211,4 @@ struct ActionPolyCoeffs{PolyT<:ActionPolyRingElem} poly::PolyT end
 struct ActionPolyExponentVectors{PolyT<:ActionPolyRingElem} poly::PolyT end
 struct ActionPolyTerms{PolyT<:ActionPolyRingElem} poly::PolyT end
 struct ActionPolyMonomials{PolyT<:ActionPolyRingElem} poly::PolyT end
-
 
