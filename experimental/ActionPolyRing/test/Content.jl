@@ -238,6 +238,10 @@
           @test unit(factsg) == ZZ(-1)
           @test Set(factg) == Set([Pair(dpr(5), 1), Pair(u1, 3), Pair(u2, 2)])
           @test Set(factsg) == Set([Pair(dpr(5), 1), Pair(u1, 3), Pair(u2, 2)])
+          @test remove(g, u1) == (3, -5*u2^2)
+          # In-place operations on the result must not change the source
+          neg!(remove(f, u2)[2])
+          @test f == 2*u1^2 - 2
         end
 
         @testset "Check public fields at construction" begin
@@ -714,7 +718,7 @@
       dpr0, vars0 = difference_polynomial_ring(QQ, 3, 3)
       dpr2, vars2 = differential_polynomial_ring(QQ, 3, 3)
 
-      for (dpr, vars) in [(dpr0, vars0), (dpr2, vars2)]
+      for (mk, dpr, vars) in [(difference_polynomial_ring, dpr0, vars0), (differential_polynomial_ring, dpr2, vars2)]
         u1, u2, u3 = vars[1], vars[2], vars[3]
 
         f = u1*u2
@@ -798,6 +802,12 @@
                                         21358465855616*u2^8*u3^16 + 1633686282878976*u2^7*u3^14 + 1840208095645184*u2^6*u3^12 -
                                         6943166702235648*u2^5*u3^10 - 14645742262528320*u2^4*u3^8 + 13114870437556224*u2^3*u3^6 +
                                         55328359658440320*u2^2*u3^4 - 94058211419348544
+
+          # The degree of the derivative may drop by more than one in positive characteristic
+          A, (x, y) = mk(GF(2), [:x, :y], 1)
+          @test discriminant(y*x^4 + y*x + 1) == y^6
+          @test discriminant(y*x^2 + x) == 1
+          @test discriminant(x^2 + y) == 0
         end
 
         @testset "evaluation" begin
@@ -807,13 +817,23 @@
           @test evaluate(f, [2,3], [2,3]) == 2*u1
           @test evaluate(f, [u1, u3], [-5,2]) == -5*u2
           # Jet variables of another ring are rejected
-          S = dpr isa DifferencePolyRing ? difference_polynomial_ring(QQ, 3, 3)[1] : differential_polynomial_ring(QQ, 3, 3)[1]
+          S = mk(QQ, 3, 3)[1]
           @test_throws ErrorException evaluate(f, [gen(S, 1)], [1])
           @test evaluate(f, Int[], Int[]) == f
           # Partial evaluations accept elements of the same ring as values
           @test evaluate(f, [u1], [u2 + 1]) == (u2 + 1) * u2
           @test evaluate(f, [u1, u2], [u3, u1]) == u3 * u1
           @test_throws ArgumentError evaluate(f, [u1], [gen(S, 1)])
+          @test evaluate(f, typeof(f)[], Int[]) == f
+          # Missing values are replaced by zero, also if their type does not determine the ring
+          A, (x, y) = mk(GF(7), [:x, :y], 1)
+          h = x*y + 2*x + 3
+          @test h() == 3
+          @test h(GF(7)(1)) == 5
+          @test h(y) == 2*y + 3
+          # In-place operations on the result must not change the source
+          neg!(evaluate(h, Int[], Int[]))
+          @test h == x*y + 2*x + 3
         end
 
         @testset "univariate coefficients" begin
@@ -836,7 +856,7 @@
 
           # In-place operations on the results must not change the source, also for generic inner polynomials
           Qt, t = polynomial_ring(QQ, :t)
-          A, (x, y) = (dpr isa DifferencePolyRing ? difference_polynomial_ring : differential_polynomial_ring)(Qt, [:x, :y], 1)
+          A, (x, y) = mk(Qt, [:x, :y], 1)
           h = t*y*x^2 + t*x + 1
           h_copy = deepcopy(h)
           neg!(univariate_coefficients(h, x)[3])
@@ -1071,6 +1091,9 @@
     dxr, (a, b) = difference_polynomial_ring(S, [:a, :b], [s1, s2])
     dpr, (c, d) = differential_polynomial_ring(S, [:c, :d], [ddx, ddy])
 
+    @test action_maps(dxr) == [action_map(dxr, i) for i in 1:2] == [s1, s2]
+    @test action_maps(dpr) == [action_map(dpr, i) for i in 1:2] == [ddx, ddy]
+
     @testset "Difference apply_action" begin
       @testset "coefficient ring" begin
         @test apply_action(dxr(x), 1) == x + y
@@ -1165,6 +1188,19 @@
       @test apply_action(vs, 1) == vs[1, 0]
       Re, us = difference_polynomial_ring(R2, :g, 2)
       @test apply_action(us, 1) == us[1, 0]
+    end
+    @testset "inner polynomial ring extended by the user" begin
+      # New jet variables cannot be tracked anymore
+      R, u = differential_polynomial_ring(QQ, :u, 1)
+      gen(base_ring(R), :w)
+      @test_throws ArgumentError u[1]
+      @test u[0] == u
+    end
+    @testset "universal polynomial ring as coefficient ring" begin
+      # Coefficients were mistaken for inner polynomials
+      U = universal_polynomial_ring(QQ; cached = false)
+      R, a = differential_polynomial_ring(U, :a, 1)
+      @test leading_coefficient(gen(U, :u) * a + 1) == gen(U, :u)
     end
   end
 
