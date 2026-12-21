@@ -1735,6 +1735,7 @@ __checked_vtj(p::PolyT, var::PolyT) where {PolyT <: ActionPolyRingElem} = __utj(
 __is_valid_jet(apr::ActionPolyRing, i::Int, jet::Vector{Int}) = i in 1:n_action_indeterminates(apr) && length(jet) == n_action_maps(apr) && all(>=(0), jet)
 
 function __add_new_jetvar!(apr::ActionPolyRing, jet_idxs::Vector{Tuple{Int, Vector{Int}}})
+  @req ngens(base_ring(apr)) == length(__utj(apr)) "The inner polynomial ring was extended outside of the action polynomial ring"
   __set_are_perms_up_to_date!(apr, false)
   s_vec = map(jet_idx -> string(action_indeterminates(apr)[jet_idx[1]]) * "[" * join(jet_idx[2], ",") * "]", jet_idxs)::Vector{String}
   new_vars = apr.(gens(base_ring(apr), s_vec))
