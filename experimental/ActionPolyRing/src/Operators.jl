@@ -79,7 +79,8 @@ end
 function remove(z::PolyT, p::PolyT) where {PolyT <: ActionPolyRingElem}
   check_parent(z, p)
   val, q = remove(data(z), data(p))
-  return val, parent(z)(q)
+  # If `p` does not divide `z`, `q` shares its inner polynomial with `z`
+  return val, parent(z)(is_zero(val) ? deepcopy(q) : q)
 end
 
 valuation(z::PolyT, p::PolyT) where {PolyT <: ActionPolyRingElem} = remove(z, p)[1]

@@ -277,7 +277,7 @@ end
 
 ### generic ###
 (apr::ActionPolyRing)() = elem_type(apr)(apr)
-(apr::ActionPolyRing)(upre::AbstractAlgebra.UniversalPolyRingElem) = elem_type(apr)(apr, upre)
+(apr::ActionPolyRing{T})(upre::AbstractAlgebra.UniversalPolyRingElem{T}) where {T} = elem_type(apr)(apr, upre)
 (apr::ActionPolyRing)(a::T) where {T<:RingElement} = apr(base_ring(apr)(a))
 
 function (apr::ActionPolyRing{T})(a::ActionPolyRingElem{T}) where {T}
@@ -1233,12 +1233,18 @@ function discriminant(p::ActionPolyRingElem)
   end
 
   ld = leader(p)
+  dp = derivative(p, ld)
+  is_zero(dp) && return zero(p)
 
-  if degree(p, ld) % 4 in (0,1)
-    return divexact(resultant(p, derivative(p, ld), ld), initial(p))
+  n = degree(p, ld)
+  res = resultant(p, dp, ld)
+  if n % 4 in (2, 3)
+    res = -res
   end
 
-  return -divexact(resultant(p, derivative(p, ld), ld), initial(p))
+  # In positive characteristic the degree of the derivative may be less than n - 1
+  k = n - 2 - degree(dp, ld)
+  return k < 0 ? divexact(res, initial(p)) : res * initial(p)^k
 end
 
 ###############################################################################
@@ -1349,12 +1355,13 @@ univariate_leading_coefficient(r::ActionPolyRingElem, i::Int) = univariate_leadi
 ###############################################################################
 
 # We let UnivPoly handle the calculations, so we need to permute argument vectors
-function __permute_vals(S::ActionPolyRing, A::Vector{T}) where {T}
+function __permute_vals(S::ActionPolyRing, A::Vector)
   perm = invperm(__perm_for_sort(S))
   n = nvars(S)
   m = length(A)
   @req m <= n "Too many values"
-  return vcat(A, [zero(T) for _ in 1:(n - m)])[perm]
+  z = is_empty(A) ? zero(coefficient_ring(S)) : zero(parent(A[1]))
+  return [k <= m ? A[k] : z for k in perm]
 end
 
 # Full substitutions with zero padding
@@ -1391,12 +1398,14 @@ the corresponding jet variables from the vector `vars`; see
 [Specifying jet variables](@ref specifying_jet_variables). The values must be coercible into the parent of `a`,
 which also contains the result.
 """
-evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement} = __evaluate(a, [__checked_upoly_idx(a, x) for x in vars], vals)
+evaluate(a::PolyT, vars::Vector{PolyT}, vals::Vector{V}) where {PolyT <: ActionPolyRingElem, V <: RingElement} = __evaluate(a, Int[__checked_upoly_idx(a, x) for x in vars], vals)
 
 # Substitute `vals` for the jet variables at the positions `upoly_idxs` in `base_ring(parent(a))`
 function __evaluate(a::ActionPolyRingElem, upoly_idxs::Vector{Int}, vals::Vector{<:RingElement})
   S = parent(a)
-  return S(evaluate(data(a), upoly_idxs, elem_type(base_ring(S))[data(S(v)) for v in vals]))
+  p = evaluate(data(a), upoly_idxs, elem_type(base_ring(S))[data(S(v)) for v in vals])
+  # If nothing is substituted, `p` shares its inner polynomial with `a`
+  return S(data(p) === data(data(a)) ? deepcopy(p) : p)
 end
 
 ###############################################################################
